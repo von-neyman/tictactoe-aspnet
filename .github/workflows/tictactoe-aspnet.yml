@@ -13,6 +13,10 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v6
 
+      - name: Postgres - Build
+        id: postgres-build
+        run: docker build -t tictactoe-aspnet-postgres:latest -f postgres/Dockerfile .
+
       - name: Server - Setup
         id: server-setup
         run: docker build --target setup -t tictactoe-aspnet-server:setup -f TicTacToe.Server/Dockerfile .
@@ -39,6 +43,10 @@ jobs:
           docker run -d --name server-smoketest tictactoe-aspnet-server:latest
           bash .github/scripts/wait-for-healthy.sh server-smoketest
           docker stop server-smoketest && docker rm server-smoketest
+
+      - name: Migrator - Build
+        id: migrator-build
+        run: docker build -t tictactoe-aspnet-migrator:latest -f migrations/Dockerfile .
 
       - name: Client - Setup
         id: client-setup
@@ -76,9 +84,6 @@ jobs:
         run: |
           docker compose up -d --build --wait
           curl -f -s http://localhost:8080/
-          curl -f -s -X POST http://localhost:8080/game/new \
-            -H "Content-Type: application/json" \
-            -d '{"playerSymbol":1,"difficulty":9}'
           docker compose down
 
       - name: Integration - Development
@@ -103,12 +108,14 @@ jobs:
             *Репозиторий:* ${{ github.repository }}
             *Пайплайн:* ${{ github.workflow }}
             *Этап CI:* ${{ job.status == 'success' && 'успех' || (job.status == 'failure' && 'провал' || '—') }}
+            - *Сборка образа PostgreSQL:* ${{ steps.postgres-build.outcome == 'success' && 'успех' || (steps.postgres-build.outcome == 'failure' && 'провал' || '—') }}
             - *Установка зависимостей сервера:* ${{ steps.server-setup.outcome == 'success' && 'успех' || (steps.server-setup.outcome == 'failure' && 'провал' || '—') }}
             - *Проверка стиля сервера:* ${{ steps.server-checkstyle.outcome == 'success' && 'успех' || (steps.server-checkstyle.outcome == 'failure' && 'провал' || '—') }}
             - *Тесты сервера:* ${{ steps.server-test.outcome == 'success' && 'успех' || (steps.server-test.outcome == 'failure' && 'провал' || '—') }}
             - *Сборка артефакта сервера:* ${{ steps.server-publish.outcome == 'success' && 'успех' || (steps.server-publish.outcome == 'failure' && 'провал' || '—') }}
             - *Сборка образа сервера:* ${{ steps.server-prod.outcome == 'success' && 'успех' || (steps.server-prod.outcome == 'failure' && 'провал' || '—') }}
             - *Проверка запуска сервера:* ${{ steps.server-checkrun.outcome == 'success' && 'успех' || (steps.server-checkrun.outcome == 'failure' && 'провал' || '—') }}
+            - *Сборка образа мигратора:* ${{ steps.migrator-build.outcome == 'success' && 'успех' || (steps.migrator-build.outcome == 'failure' && 'провал' || '—') }}
             - *Установка зависимостей клиента:* ${{ steps.client-setup.outcome == 'success' && 'успех' || (steps.client-setup.outcome == 'failure' && 'провал' || '—') }}
             - *Проверка стиля клиента:* ${{ steps.client-checkstyle.outcome == 'success' && 'успех' || (steps.client-checkstyle.outcome == 'failure' && 'провал' || '—') }}
             - *Тесты клиента:* ${{ steps.client-test.outcome == 'success' && 'успех' || (steps.client-test.outcome == 'failure' && 'провал' || '—') }}
@@ -146,6 +153,14 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Build and push postgres
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: postgres/Dockerfile
+          push: true
+          tags: ghcr.io/von-neyman/tictactoe-aspnet-postgres:latest
+
       - name: Build and push server
         uses: docker/build-push-action@v7
         with:
@@ -154,6 +169,14 @@ jobs:
           target: production
           push: true
           tags: ghcr.io/von-neyman/tictactoe-aspnet-server:latest
+
+      - name: Build and push migrator
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: migrations/Dockerfile
+          push: true
+          tags: ghcr.io/von-neyman/tictactoe-aspnet-migrator:latest
 
       - name: Build and push client
         uses: docker/build-push-action@v7

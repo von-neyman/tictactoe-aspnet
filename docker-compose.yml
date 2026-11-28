@@ -1,6 +1,29 @@
 name: tictactoe
 
 services:
+  postgres:
+    build:
+      context: .
+      dockerfile: postgres/Dockerfile
+    environment:
+      POSTGRES_USER: tictactoe
+      POSTGRES_PASSWORD: secret
+      POSTGRES_DB: tictactoe
+    volumes:
+      - pgdata:/var/lib/postgresql
+    ports:
+      - "5432:5432"
+
+  migrator:
+    build:
+      context: .
+      dockerfile: migrations/Dockerfile
+    environment:
+      - ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=tictactoe;Username=tictactoe;Password=secret
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   server:
     build:
       context: .
@@ -9,6 +32,12 @@ services:
     environment:
       - ASPNETCORE_ENVIRONMENT=${ENV:-Production}
       - CorsOrigins=http://localhost:8080
+      - ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=tictactoe;Username=tictactoe;Password=secret
+    depends_on:
+      migrator:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
 
   client:
     build:
@@ -27,3 +56,6 @@ services:
         condition: service_healthy
       client:
         condition: service_healthy
+
+volumes:
+  pgdata:

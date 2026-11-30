@@ -4,7 +4,7 @@ services:
   postgres:
     image: ghcr.io/von-neyman/tictactoe-aspnet-postgres:latest
     environment:
-      POSTGRES_USER: tictactoe
+      POSTGRES_USER: postgres
       POSTGRES_PASSWORD: secret
       POSTGRES_DB: tictactoe
     volumes:
@@ -15,7 +15,7 @@ services:
   migrator:
     image: ghcr.io/von-neyman/tictactoe-aspnet-migrator:latest
     environment:
-      - ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=tictactoe;Username=tictactoe;Password=secret
+      - ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=tictactoe;Username=postgres;Password=secret
     depends_on:
       postgres:
         condition: service_healthy
@@ -25,7 +25,7 @@ services:
     environment:
       - ASPNETCORE_ENVIRONMENT=${ENV:-Production}
       - CorsOrigins=http://localhost:8080
-      - ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=tictactoe;Username=tictactoe;Password=secret
+      - ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=tictactoe;Username=postgres;Password=secret
     depends_on:
       migrator:
         condition: service_completed_successfully

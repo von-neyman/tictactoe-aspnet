@@ -1,0 +1,23 @@
+# docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v ${PWD}:/workspace -w /workspace goodwithtech/dockle tictactoe-server:latest
+# docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v ${PWD}:/workspace -w /workspace goodwithtech/dockle tictactoe-client:latest
+# docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v ${PWD}:/workspace -w /workspace goodwithtech/dockle tictactoe-proxy:latest
+# docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v ${PWD}:/workspace -w /workspace goodwithtech/dockle tictactoe-postgres:latest
+# docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v ${PWD}:/workspace -w /workspace goodwithtech/dockle tictactoe-migrator:latest
+
+# Ложное срабатывание на ключ проверки подписи в скрипте сборки официального образа nginx (это публичный ключ, а не секрет).
+CIS-DI-0010
+
+# Стандартные setuid/setgid файлы базовых образов (Alpine/Debian).
+CIS-DI-0008
+
+# Официальные образы требуют root для инициализации и занятия порта 80, но внутри они безопасно понижают привилегии для рабочих процессов.
+CIS-DI-0001
+
+# Использование тега 'latest' допустимо для локальной разработки.
+DKL-DI-0006
+
+# Общая рекомендация Docker использовать подпись образов (Docker Content Trust) для гарантии того, что образ не был подменен. Мне это не нужно.
+CIS-DI-0005
+
+# Требование добавить HEALTHCHECK срабатывает только в tictactoe-migrator. Но мигратор — это разовая задача, а не долгоживущий сервис. HEALTHCHECK ему не нужен.
+CIS-DI-0006

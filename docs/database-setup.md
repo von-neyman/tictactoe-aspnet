@@ -1,5 +1,7 @@
 # Настройка базы данных PostgreSQL
 
+[← Назад к README](../README.md)
+
 Настраиваем подключение проекта к PostgreSQL.
 
 ## Установка PostgreSQL
@@ -100,8 +102,7 @@ psql -h localhost -p 5432 -U postgres -d tictactoe
 
 ```yaml
 environment:
-  - ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=tictactoe;Username=tictactoe;Password=secret
+  - ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=tictactoe;Username=postgres;Password=secret
 ```
 
 User Secrets не используются. Пароль задаётся в `docker-compose.yml` (или через секреты CI/CD).
-

@@ -70,6 +70,12 @@ namespace TicTacToe.Server.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CreatorId");
+
+                    b.HasIndex("PlayerOId");
+
+                    b.HasIndex("PlayerXId");
+
                     b.ToTable("Games");
                 });
 
@@ -89,6 +95,9 @@ namespace TicTacToe.Server.Migrations
                         .HasColumnType("text");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("Login")
+                        .IsUnique();
 
                     b.ToTable("Users");
                 });

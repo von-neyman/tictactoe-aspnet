@@ -6,7 +6,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using TicTacToe.Server.Datasource.Repository;
 using TicTacToe.Server.Datasource.Service;
-using TicTacToe.Server.Domain.Repository;
 using TicTacToe.Server.Domain.Service;
 
 /// <summary>Конфигурация графа зависимостей приложения.</summary>

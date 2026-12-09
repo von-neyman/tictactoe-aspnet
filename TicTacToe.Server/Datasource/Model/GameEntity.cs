@@ -1,9 +1,14 @@
 ﻿namespace TicTacToe.Server.Datasource.Model;
 
 using System.ComponentModel.DataAnnotations;
+using Microsoft.EntityFrameworkCore;
 using TicTacToe.Server.Domain.Enum;
 
 /// <summary>Модель игры для слоя данных.</summary>
+/// <remarks>Индексы по колонкам участников ускоряют выборку игр пользователя и построение таблицы лидеров.</remarks>
+[Index(nameof(CreatorId))]
+[Index(nameof(PlayerXId))]
+[Index(nameof(PlayerOId))]
 public class GameEntity
 {
     /// <summary>Уникальный идентификатор игры.</summary>

@@ -25,7 +25,7 @@ public class UserController : ControllerBase
     public IActionResult GetUser(Guid id)
     {
         var user = userService.GetById(id);
-        if (user == null) return NotFound();
+        if (user == null) return NotFound(new ErrorResponse { Message = "Пользователь не найден." });
 
         var dto = new UserDto { Id = user.Id, Login = user.Login };
         return Ok(dto);

@@ -2,7 +2,6 @@
 
 using TicTacToe.Server.Domain.Enum;
 using TicTacToe.Server.Domain.Model;
-using TicTacToe.Server.Domain.Service;
 using TicTacToe.Server.Web.Model;
 
 /// <summary>Преобразование моделей между слоями Web и Domain.</summary>
@@ -13,11 +12,7 @@ internal static class WebMapper
     /// <returns>Доменная модель поля.</returns>
     internal static GameField GameFieldToDomain(GameFieldDto dto)
     {
-        var field = new GameField();
-        for (int i = 0; i < GameField.Size; i++)
-            for (int j = 0; j < GameField.Size; j++)
-                field.Cells[i][j] = dto.Cells[i][j];
-        return field;
+        return GameField.FromCells(dto.Cells);
     }
 
     /// <summary>Преобразует доменную модель поля в модель веб-слоя.</summary>
@@ -30,16 +25,16 @@ internal static class WebMapper
         {
             cells[i] = new CellState[GameField.Size];
             for (int j = 0; j < GameField.Size; j++)
-                cells[i][j] = domain.Cells[i][j];
+                cells[i][j] = domain[i, j];
         }
         return new GameFieldDto { Cells = cells };
     }
 
     /// <summary>Преобразует доменную модель игры в модель веб-слоя.</summary>
     /// <param name="domain">Доменная модель игры.</param>
-    /// <param name="userService">Сервис для работы с пользователями.</param>
+    /// <param name="logins">Словарь «UUID пользователя — логин» для участников игры.</param>
     /// <returns>Модель игры для клиента.</returns>
-    internal static GameDto GameToDto(Game domain, IUserService userService)
+    internal static GameDto GameToDto(Game domain, IReadOnlyDictionary<Guid, string> logins)
     {
         return new GameDto
         {
@@ -48,10 +43,10 @@ internal static class WebMapper
             Field = GameFieldToDto(domain.Field),
             PlayerXType = domain.PlayerXType,
             PlayerXId = domain.PlayerXId,
-            PlayerXLogin = domain.PlayerXId != null ? userService.GetById(domain.PlayerXId.Value)?.Login : null,
+            PlayerXLogin = domain.PlayerXId != null ? logins.GetValueOrDefault(domain.PlayerXId.Value) : null,
             PlayerOType = domain.PlayerOType,
             PlayerOId = domain.PlayerOId,
-            PlayerOLogin = domain.PlayerOId != null ? userService.GetById(domain.PlayerOId.Value)?.Login : null,
+            PlayerOLogin = domain.PlayerOId != null ? logins.GetValueOrDefault(domain.PlayerOId.Value) : null,
             Difficulty = domain.Difficulty,
             State = domain.State,
             CurrentTurnPlayerId = domain.CurrentTurnPlayerId,

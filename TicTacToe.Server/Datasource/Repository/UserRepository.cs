@@ -2,11 +2,11 @@ namespace TicTacToe.Server.Datasource.Repository;
 
 using TicTacToe.Server.Datasource.Model;
 using TicTacToe.Server.Domain.Model;
-using TicTacToe.Server.Domain.Repository;
 
 /// <summary>Реализация репозитория пользователей через EF Core.</summary>
 internal class UserRepository : IUserRepository
 {
+    /// <summary>Контекст базы данных.</summary>
     private readonly GameDbContext context;
 
     /// <summary>Принимает контекст базы данных через конструктор.</summary>
@@ -46,6 +46,20 @@ internal class UserRepository : IUserRepository
     {
         var entity = context.Users.Find(id);
         return entity == null ? null : ToDomain(entity);
+    }
+
+    /// <summary>Возвращает логины пользователей по их идентификаторам одним запросом.</summary>
+    /// <param name="ids">Идентификаторы пользователей.</param>
+    /// <returns>Словарь «UUID пользователя — логин» для найденных пользователей.</returns>
+    public Dictionary<Guid, string> GetLoginsByIds(IEnumerable<Guid> ids)
+    {
+        var idList = ids as IReadOnlyCollection<Guid> ?? ids.ToList();
+        if (idList.Count == 0) return new Dictionary<Guid, string>();
+
+        return context.Users
+            .Where(u => idList.Contains(u.Id))
+            .Select(u => new { u.Id, u.Login })
+            .ToDictionary(u => u.Id, u => u.Login);
     }
 
     /// <summary>Преобразует сущность базы данных в доменную модель.</summary>

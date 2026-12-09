@@ -75,9 +75,12 @@ internal class GameService : IGameService
     {
         var game = GetGame(gameId);
         if (game == null) return false;
+
+        var playerSymbol = GetPlayerSymbol(game, playerId);
+        if (playerSymbol == null) return false;
         if (game.State != GameState.PlayerTurn && !(game.State == GameState.WaitingForPlayers && game.PlayerXId == playerId)) return false;
         if (game.CurrentTurnPlayerId != playerId) return false;
-        if (!ValidatePlayerMove(game, playerField)) return false;
+        if (!ValidatePlayerMove(game, playerField, playerSymbol.Value)) return false;
 
         var updated = ApplyMove(game, playerField);
         if (IsComputerTurn(updated)) updated = MakeComputerMove(updated);
@@ -115,8 +118,7 @@ internal class GameService : IGameService
     {
         var bestMove = FindBestMove(game);
         var computerSymbol = GetComputerSymbol(game);
-        var newField = game.Field.Clone();
-        newField.Cells[bestMove.Row][bestMove.Col] = computerSymbol;
+        var newField = game.Field.WithCell(bestMove.Row, bestMove.Col, computerSymbol);
 
         return ApplyMove(game, newField);
     }
@@ -126,16 +128,28 @@ internal class GameService : IGameService
     /// <returns>Символ компьютера (X или O).</returns>
     private static CellState GetComputerSymbol(Game game) => game.PlayerXType == PlayerType.Computer ? CellState.X : CellState.O;
 
+    /// <summary>Возвращает символ игрока в игре или null, если игрок не участник.</summary>
+    /// <param name="game">Текущая игра.</param>
+    /// <param name="playerId">UUID игрока.</param>
+    /// <returns>Символ игрока (X или O) либо null.</returns>
+    private static CellState? GetPlayerSymbol(Game game, Guid playerId)
+    {
+        if (game.PlayerXId == playerId) return CellState.X;
+        if (game.PlayerOId == playerId) return CellState.O;
+        return null;
+    }
+
     /// <summary>Возвращает UUID противника игрока.</summary>
     /// <param name="game">Текущая игра.</param>
     /// <returns>UUID противника (или null).</returns>
     private static Guid? GetOpponentId(Game game) => game.PlayerXId == game.CurrentTurnPlayerId ? game.PlayerOId : game.PlayerXId;
 
-    /// <summary>Проверяет, что ход игрока корректен: ровно одна новая клетка, старые не изменены, клетка была пуста.</summary>
+    /// <summary>Проверяет корректность хода: ровно одна новая клетка, предыдущие ходы не изменены, поставлен символ ходящего игрока.</summary>
     /// <param name="game">Текущая игра.</param>
     /// <param name="playerField">Состояние поля после хода.</param>
+    /// <param name="playerSymbol">Символ, которым ходит игрок.</param>
     /// <returns>true, если ход корректен.</returns>
-    private static bool ValidatePlayerMove(Game game, GameField playerField)
+    private static bool ValidatePlayerMove(Game game, GameField playerField, CellState playerSymbol)
     {
         var originalField = game.Field;
         var changes = 0;
@@ -144,11 +158,11 @@ internal class GameService : IGameService
         {
             for (int j = 0; j < GameField.Size; j++)
             {
-                var oldCell = originalField.Cells[i][j];
-                var newCell = playerField.Cells[i][j];
+                var oldCell = originalField[i, j];
+                var newCell = playerField[i, j];
                 if (oldCell == newCell) continue;
 
-                if (oldCell != CellState.Empty || newCell == CellState.Empty) return false;
+                if (oldCell != CellState.Empty || newCell != playerSymbol) return false;
                 changes++;
             }
         }
@@ -181,7 +195,7 @@ internal class GameService : IGameService
         return null;
     }
 
-    /// <summary>Проверяет, ходит лм сейчас компьютер.</summary>
+    /// <summary>Проверяет, ходит ли сейчас компьютер.</summary>
     /// <param name="game">Текущая игра.</param>
     /// <returns>true, если ход компьютера.</returns>
     private static bool IsComputerTurn(Game game) => game.State == GameState.PlayerTurn && game.CurrentTurnPlayerId == null;
@@ -191,33 +205,31 @@ internal class GameService : IGameService
     /// <returns>X, O или null.</returns>
     private static CellState? GetWinner(GameField field)
     {
-        var cells = field.Cells;
-
         for (int row = 0; row < GameField.Size; row++)
         {
-            if (cells[row][0] != CellState.Empty &&
-                cells[row][0] == cells[row][1] &&
-                cells[row][1] == cells[row][2])
-                return cells[row][0];
+            if (field[row, 0] != CellState.Empty &&
+                field[row, 0] == field[row, 1] &&
+                field[row, 1] == field[row, 2])
+                return field[row, 0];
         }
 
         for (int col = 0; col < GameField.Size; col++)
         {
-            if (cells[0][col] != CellState.Empty &&
-                cells[0][col] == cells[1][col] &&
-                cells[1][col] == cells[2][col])
-                return cells[0][col];
+            if (field[0, col] != CellState.Empty &&
+                field[0, col] == field[1, col] &&
+                field[1, col] == field[2, col])
+                return field[0, col];
         }
 
-        if (cells[0][0] != CellState.Empty &&
-            cells[0][0] == cells[1][1] &&
-            cells[1][1] == cells[2][2])
-            return cells[0][0];
+        if (field[0, 0] != CellState.Empty &&
+            field[0, 0] == field[1, 1] &&
+            field[1, 1] == field[2, 2])
+            return field[0, 0];
 
-        if (cells[0][2] != CellState.Empty &&
-            cells[0][2] == cells[1][1] &&
-            cells[1][1] == cells[2][0])
-            return cells[0][2];
+        if (field[0, 2] != CellState.Empty &&
+            field[0, 2] == field[1, 1] &&
+            field[1, 1] == field[2, 0])
+            return field[0, 2];
 
         return null;
     }
@@ -229,7 +241,7 @@ internal class GameService : IGameService
     {
         for (int i = 0; i < GameField.Size; i++)
             for (int j = 0; j < GameField.Size; j++)
-                if (field.Cells[i][j] == CellState.Empty) return false;
+                if (field[i, j] == CellState.Empty) return false;
         return true;
     }
 
@@ -247,9 +259,8 @@ internal class GameService : IGameService
         {
             for (int j = 0; j < GameField.Size; j++)
             {
-                if (game.Field.Cells[i][j] != CellState.Empty) continue;
-                var testField = game.Field.Clone();
-                testField.Cells[i][j] = computerSymbol;
+                if (game.Field[i, j] != CellState.Empty) continue;
+                var testField = game.Field.WithCell(i, j, computerSymbol);
                 var score = Minimax(testField, 1, false, game, computerSymbol, playerSymbol);
                 if (score > bestScore)
                 {
@@ -288,9 +299,8 @@ internal class GameService : IGameService
             {
                 for (int j = 0; j < GameField.Size; j++)
                 {
-                    if (field.Cells[i][j] != CellState.Empty) continue;
-                    var testField = field.Clone();
-                    testField.Cells[i][j] = computerSymbol;
+                    if (field[i, j] != CellState.Empty) continue;
+                    var testField = field.WithCell(i, j, computerSymbol);
                     var score = Minimax(testField, depth + 1, false, game, computerSymbol, playerSymbol);
                     if (score > maxScore) maxScore = score;
                 }
@@ -304,9 +314,8 @@ internal class GameService : IGameService
             {
                 for (int j = 0; j < GameField.Size; j++)
                 {
-                    if (field.Cells[i][j] != CellState.Empty) continue;
-                    var testField = field.Clone();
-                    testField.Cells[i][j] = playerSymbol;
+                    if (field[i, j] != CellState.Empty) continue;
+                    var testField = field.WithCell(i, j, playerSymbol);
                     var score = Minimax(testField, depth + 1, true, game, computerSymbol, playerSymbol);
                     if (score < minScore) minScore = score;
                 }

@@ -1,10 +1,12 @@
 ﻿namespace TicTacToe.Server.Datasource.Repository;
 
 using TicTacToe.Server.Datasource.Model;
+using TicTacToe.Server.Domain.Enum;
 
 /// <summary>Реализация репозитория игр через EF Core.</summary>
 internal class GameRepository : IGameRepository
 {
+    /// <summary>Контекст базы данных.</summary>
     private readonly GameDbContext context;
 
     /// <summary>Принимает контекст базы данных через конструктор.</summary>
@@ -14,22 +16,40 @@ internal class GameRepository : IGameRepository
         this.context = context;
     }
 
-    /// <summary>Сохраняет игру.</summary>
+    /// <summary>Сохраняет игру: добавляет новую или обновляет существующую.</summary>
     /// <param name="game">Модель игры для сохранения.</param>
-    public void Save(GameEntity game) => context.Save(game);
+    public void Save(GameEntity game)
+    {
+        var existing = GetById(game.Id);
 
-    /// <summary>Возвращает игру по идентификатору или null.</summary>
+        if (existing == null) context.Games.Add(game);
+        else context.Entry(existing).CurrentValues.SetValues(game);
+
+        context.SaveChanges();
+    }
+
+    /// <summary>Возвращает игру по идентификатору или null, если игра не найдена.</summary>
     /// <param name="id">Идентификатор игры.</param>
     /// <returns>Модель игры или null.</returns>
-    public GameEntity? GetById(Guid id) => context.GetById(id);
+    public GameEntity? GetById(Guid id) => context.Games.Find(id);
 
     /// <summary>Возвращает список доступных игр (ожидание игроков), исключая игры указанного пользователя.</summary>
     /// <param name="excludeUserId">UUID пользователя, чьи игры нужно исключить.</param>
     /// <returns>Список моделей игр.</returns>
-    public List<GameEntity> GetAvailableGames(Guid? excludeUserId = null) => context.GetAvailableGames(excludeUserId);
+    public List<GameEntity> GetAvailableGames(Guid? excludeUserId = null)
+    {
+        var query = context.Games.Where(g => g.State == GameState.WaitingForPlayers);
+        if (excludeUserId.HasValue) query = query.Where(g => g.CreatorId != excludeUserId);
+        return query.ToList();
+    }
 
     /// <summary>Возвращает список незавершённых игр пользователя.</summary>
     /// <param name="userId">Идентификатор пользователя.</param>
     /// <returns>Список моделей игр.</returns>
-    public List<GameEntity> GetUserGames(Guid? userId = null) => context.GetUserGames(userId);
+    public List<GameEntity> GetUserGames(Guid? userId = null)
+    {
+        var query = context.Games.Where(g => g.State != GameState.Draw && g.State != GameState.PlayerWon);
+        if (userId.HasValue) query = query.Where(g => g.PlayerXId == userId || g.PlayerOId == userId);
+        return query.ToList();
+    }
 }

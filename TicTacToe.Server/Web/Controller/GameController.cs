@@ -3,6 +3,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using TicTacToe.Server.Domain.Model;
 using TicTacToe.Server.Domain.Service;
 using TicTacToe.Server.Web.Mapper;
 using TicTacToe.Server.Web.Model;
@@ -13,10 +14,15 @@ using TicTacToe.Server.Web.Model;
 [Route("game")]
 public class GameController : ControllerBase
 {
+    /// <summary>Сервис игровой логики.</summary>
     private readonly IGameService gameService;
+
+    /// <summary>Сервис пользователей.</summary>
     private readonly IUserService userService;
 
     /// <summary>Принимает сервисы через конструктор.</summary>
+    /// <param name="gameService">Сервис игровой логики.</param>
+    /// <param name="userService">Сервис пользователей.</param>
     public GameController(IGameService gameService, IUserService userService)
     {
         this.gameService = gameService;
@@ -30,7 +36,7 @@ public class GameController : ControllerBase
     {
         var userId = GetUserId();
         var game = gameService.NewGame(userId, request.PlayerSymbol, request.Difficulty);
-        return Ok(WebMapper.GameToDto(game, userService));
+        return Ok(WebMapper.GameToDto(game, GetLogins(game)));
     }
 
     /// <summary>Присоединяет текущего пользователя к игре.</summary>
@@ -50,13 +56,12 @@ public class GameController : ControllerBase
     {
         var userId = GetUserId();
         var games = gameService.GetAvailableGames(userId);
-        var dtos = new List<AvailableGameDto>();
-        foreach (var game in games)
-        {
-            var creator = userService.GetById(game.CreatorId);
-            var login = creator?.Login ?? "Unknown";
-            dtos.Add(WebMapper.GameToAvailableDto(game, login));
-        }
+        var logins = GetLogins(games);
+
+        var dtos = games
+            .Select(game => WebMapper.GameToAvailableDto(game, logins.GetValueOrDefault(game.CreatorId) ?? "Unknown"))
+            .ToList();
+
         return Ok(dtos);
     }
 
@@ -66,7 +71,9 @@ public class GameController : ControllerBase
     {
         var userId = GetUserId();
         var games = gameService.GetUserGames(userId);
-        return Ok(games.Select(g => WebMapper.GameToDto(g, userService)).ToList());
+        var logins = GetLogins(games);
+
+        return Ok(games.Select(game => WebMapper.GameToDto(game, logins)).ToList());
     }
 
     /// <summary>Делает ход игрока и (если нужно) ход компьютера.</summary>
@@ -88,11 +95,33 @@ public class GameController : ControllerBase
     public IActionResult GetGame(Guid id)
     {
         var game = gameService.GetGame(id);
-        if (game == null) return NotFound();
-        return Ok(WebMapper.GameToDto(game, userService));
+        if (game == null) return NotFound(new ErrorResponse { Message = "Игра не найдена." });
+        return Ok(WebMapper.GameToDto(game, GetLogins(game)));
     }
 
+    /// <summary>Собирает логины участников и создателей переданных игр одним запросом к хранилищу.</summary>
+    /// <param name="games">Игры, для которых нужны логины.</param>
+    /// <returns>Словарь «UUID пользователя — логин».</returns>
+    private Dictionary<Guid, string> GetLogins(IEnumerable<Game> games)
+    {
+        var ids = new HashSet<Guid>();
+        foreach (var game in games)
+        {
+            ids.Add(game.CreatorId);
+            if (game.PlayerXId.HasValue) ids.Add(game.PlayerXId.Value);
+            if (game.PlayerOId.HasValue) ids.Add(game.PlayerOId.Value);
+        }
+
+        return userService.GetLoginsByIds(ids);
+    }
+
+    /// <summary>Собирает логины участников и создателя одной игры одним запросом к хранилищу.</summary>
+    /// <param name="game">Игра, для которой нужны логины.</param>
+    /// <returns>Словарь «UUID пользователя — логин».</returns>
+    private Dictionary<Guid, string> GetLogins(Game game) => GetLogins(new[] { game });
+
     /// <summary>Возвращает UUID текущего пользователя из ClaimsPrincipal.</summary>
+    /// <returns>UUID пользователя.</returns>
     private Guid GetUserId()
     {
         var claim = User.FindFirstValue(ClaimTypes.NameIdentifier);

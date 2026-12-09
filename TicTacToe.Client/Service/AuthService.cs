@@ -6,14 +6,14 @@ public class AuthService
     /// <summary>Логин текущего пользователя (null, если не аутентифицирован).</summary>
     public string? Login { get; private set; }
 
-    /// <summary>Пароль текущего пользователя (null, если не аутентифицирован).</summary>
-    public string? Password { get; private set; }
-
     /// <summary>UUID текущего пользователя (null, если не аутентифицирован).</summary>
     public Guid? UserId { get; private set; }
 
+    /// <summary>Пароль текущего пользователя (null, если не аутентифицирован).</summary>
+    private string? password;
+
     /// <summary>Признак того, что пользователь аутентифицирован.</summary>
-    public bool IsAuthenticated => Login != null && Password != null;
+    public bool IsAuthenticated => Login != null && password != null;
 
     /// <summary>Сохраняет учётные данные после успешного логина.</summary>
     /// <param name="login">Логин.</param>
@@ -22,7 +22,7 @@ public class AuthService
     public void SetCredentials(string login, string password, Guid userId)
     {
         Login = login;
-        Password = password;
+        this.password = password;
         UserId = userId;
     }
 
@@ -30,7 +30,7 @@ public class AuthService
     public void Clear()
     {
         Login = null;
-        Password = null;
+        password = null;
         UserId = null;
     }
 
@@ -38,9 +38,7 @@ public class AuthService
     /// <returns>Строка вида "Basic base64(login:password)".</returns>
     public string GetAuthorizationHeader()
     {
-        if (Login == null || Password == null) return string.Empty;
-        var credentials = $"{Login}:{Password}";
-        var encoded = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(credentials));
-        return $"Basic {encoded}";
+        if (Login == null || password == null) return string.Empty;
+        return AuthorizationHeader.CreateBasic(Login, password);
     }
 }

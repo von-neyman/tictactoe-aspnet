@@ -1,20 +1,32 @@
 ﻿namespace TicTacToe.Client.Service;
 
 using System.Net.Http.Json;
+using System.Text.Json;
+using Microsoft.Extensions.Logging;
 using TicTacToe.Client.Enum;
 using TicTacToe.Client.Model;
 
 /// <summary>Клиент для взаимодействия с API игры.</summary>
 public class GameClient
 {
+    /// <summary>HTTP-клиент для запросов к серверу.</summary>
     private readonly HttpClient http;
+
+    /// <summary>Сервис учётных данных текущего пользователя.</summary>
     private readonly AuthService authService;
 
-    /// <summary>Принимает HttpClient и AuthService через конструктор.</summary>
-    public GameClient(HttpClient http, AuthService authService)
+    /// <summary>Логгер клиента.</summary>
+    private readonly ILogger<GameClient> logger;
+
+    /// <summary>Принимает зависимости через конструктор.</summary>
+    /// <param name="http">HTTP-клиент.</param>
+    /// <param name="authService">Сервис учётных данных.</param>
+    /// <param name="logger">Логгер.</param>
+    public GameClient(HttpClient http, AuthService authService, ILogger<GameClient> logger)
     {
         this.http = http;
         this.authService = authService;
+        this.logger = logger;
     }
 
     /// <summary>Создаёт новую игру на сервере.</summary>
@@ -26,7 +38,7 @@ public class GameClient
         var request = new NewGameRequest { PlayerSymbol = playerSymbol, Difficulty = difficulty };
         var response = await SendAsync(HttpMethod.Post, "game/new", request);
         if (response == null || !response.IsSuccessStatusCode) return null;
-        return await response.Content.ReadFromJsonAsync<GameDto>();
+        return await ReadAsync<GameDto>(response);
     }
 
     /// <summary>Присоединяет текущего пользователя к игре.</summary>
@@ -45,7 +57,7 @@ public class GameClient
     {
         var response = await SendAsync(HttpMethod.Get, "game/available");
         if (response == null || !response.IsSuccessStatusCode) return new List<AvailableGameDto>();
-        return await response.Content.ReadFromJsonAsync<List<AvailableGameDto>>() ?? new List<AvailableGameDto>();
+        return await ReadAsync<List<AvailableGameDto>>(response) ?? new List<AvailableGameDto>();
     }
 
     /// <summary>Возвращает список незавершённых игр пользователя.</summary>
@@ -54,7 +66,7 @@ public class GameClient
     {
         var response = await SendAsync(HttpMethod.Get, "game/my");
         if (response == null || !response.IsSuccessStatusCode) return new List<GameDto>();
-        return await response.Content.ReadFromJsonAsync<List<GameDto>>() ?? new List<GameDto>();
+        return await ReadAsync<List<GameDto>>(response) ?? new List<GameDto>();
     }
 
     /// <summary>Делает ход в игре.</summary>
@@ -74,18 +86,47 @@ public class GameClient
     {
         var response = await SendAsync(HttpMethod.Get, $"game/{gameId}");
         if (response == null || !response.IsSuccessStatusCode) return null;
-        return await response.Content.ReadFromJsonAsync<GameDto>();
+        return await ReadAsync<GameDto>(response);
     }
 
     /// <summary>Отправляет HTTP-запрос с заголовком Authorization.</summary>
+    /// <param name="method">HTTP-метод.</param>
+    /// <param name="url">Относительный адрес запроса.</param>
+    /// <param name="body">Тело запроса (может отсутствовать).</param>
+    /// <returns>Ответ сервера или null, если запрос не удалось отправить.</returns>
     private async Task<HttpResponseMessage?> SendAsync(HttpMethod method, string url, object? body = null)
     {
-        var request = new HttpRequestMessage(method, url);
-        var authHeader = authService.GetAuthorizationHeader();
-        if (!string.IsNullOrEmpty(authHeader)) request.Headers.Add("Authorization", authHeader);
+        try
+        {
+            var request = new HttpRequestMessage(method, url);
+            var authHeader = authService.GetAuthorizationHeader();
+            if (!string.IsNullOrEmpty(authHeader)) request.Headers.Add("Authorization", authHeader);
 
-        if (body != null) request.Content = JsonContent.Create(body);
+            if (body != null) request.Content = JsonContent.Create(body);
 
-        return await http.SendAsync(request);
+            return await http.SendAsync(request);
+        }
+        catch (HttpRequestException exception)
+        {
+            logger.LogWarning(exception, "Не удалось выполнить запрос {Method} {Url}.", method, url);
+            return null;
+        }
+    }
+
+    /// <summary>Читает тело ответа и преобразует его в модель.</summary>
+    /// <typeparam name="T">Тип модели.</typeparam>
+    /// <param name="response">Ответ сервера.</param>
+    /// <returns>Модель или значение по умолчанию, если ответ не удалось разобрать.</returns>
+    private async Task<T?> ReadAsync<T>(HttpResponseMessage response)
+    {
+        try
+        {
+            return await response.Content.ReadFromJsonAsync<T>();
+        }
+        catch (JsonException exception)
+        {
+            logger.LogWarning(exception, "Не удалось разобрать ответ сервера.");
+            return default;
+        }
     }
 }

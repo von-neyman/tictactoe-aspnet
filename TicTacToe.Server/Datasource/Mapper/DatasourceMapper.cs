@@ -44,6 +44,8 @@ internal static class DatasourceMapper
     }
 
     /// <summary>Сериализует поле в JSON.</summary>
+    /// <param name="field">Доменная модель поля.</param>
+    /// <returns>JSON-строка с матрицей клеток.</returns>
     private static string GameFieldToJson(GameField field)
     {
         var cells = new int[GameField.Size][];
@@ -51,19 +53,24 @@ internal static class DatasourceMapper
         {
             cells[i] = new int[GameField.Size];
             for (int j = 0; j < GameField.Size; j++)
-                cells[i][j] = (int)field.Cells[i][j];
+                cells[i][j] = (int)field[i, j];
         }
         return JsonSerializer.Serialize(cells);
     }
 
     /// <summary>Десериализует поле из JSON.</summary>
+    /// <param name="json">JSON-строка с матрицей клеток.</param>
+    /// <returns>Доменная модель поля.</returns>
     private static GameField GameFieldFromJson(string json)
     {
         var cells = JsonSerializer.Deserialize<int[][]>(json);
-        var field = new GameField();
+        var fieldCells = new CellState[GameField.Size][];
         for (int i = 0; i < GameField.Size; i++)
+        {
+            fieldCells[i] = new CellState[GameField.Size];
             for (int j = 0; j < GameField.Size; j++)
-                field.Cells[i][j] = (CellState)cells![i][j];
-        return field;
+                fieldCells[i][j] = (CellState)cells![i][j];
+        }
+        return GameField.FromCells(fieldCells);
     }
 }

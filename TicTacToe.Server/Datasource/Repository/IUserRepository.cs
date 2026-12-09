@@ -1,4 +1,4 @@
-namespace TicTacToe.Server.Domain.Repository;
+namespace TicTacToe.Server.Datasource.Repository;
 
 using TicTacToe.Server.Domain.Model;
 
@@ -18,4 +18,9 @@ public interface IUserRepository
     /// <param name="id">Идентификатор пользователя.</param>
     /// <returns>Доменная модель пользователя или null.</returns>
     User? GetById(Guid id);
+
+    /// <summary>Возвращает логины пользователей по их идентификаторам одним запросом.</summary>
+    /// <param name="ids">Идентификаторы пользователей.</param>
+    /// <returns>Словарь «UUID пользователя — логин» для найденных пользователей.</returns>
+    Dictionary<Guid, string> GetLoginsByIds(IEnumerable<Guid> ids);
 }

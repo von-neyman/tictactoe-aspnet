@@ -1,8 +1,11 @@
 namespace TicTacToe.Server.Datasource.Model;
 
 using System.ComponentModel.DataAnnotations;
+using Microsoft.EntityFrameworkCore;
 
 /// <summary>Модель пользователя для слоя данных.</summary>
+/// <remarks>Логин уникален: индекс в БД не даёт создать двух пользователей с одинаковым логином даже при одновременных запросах.</remarks>
+[Index(nameof(Login), IsUnique = true)]
 public class UserEntity
 {
     /// <summary>Уникальный идентификатор пользователя.</summary>

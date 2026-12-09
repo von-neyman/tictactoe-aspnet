@@ -43,7 +43,12 @@
     private string resultColor = "";
     private CellState mySymbol;
     private CellState opponentSymbol;
-    private System.Threading.Timer? pollTimer;
+
+    /// <summary>Признак того, что результат этой партии уже учтён в счётчике сессии.</summary>
+    private bool scoreCounted;
+
+    /// <summary>Источник отмены для фонового опроса состояния игры.</summary>
+    private CancellationTokenSource? pollCts;
 
     protected override async Task OnInitializedAsync()
     {
@@ -61,11 +66,16 @@
         }
 
         UpdateSymbols();
+
+        // Если игра уже завершена на момент открытия страницы, результат засчитывать не нужно:
+        // он был получен раньше, а счётчик сессии уже мог его учесть.
+        scoreCounted = game.State == GameState.PlayerWon || game.State == GameState.Draw;
+
         UpdateResult();
 
         if (game.PlayerOType != PlayerType.Computer && game.PlayerXType != PlayerType.Computer)
         {
-            pollTimer = new System.Threading.Timer(async _ => await PollAsync(), null, 1000, 1000);
+            StartPolling();
         }
     }
 
@@ -78,6 +88,34 @@
         opponentSymbol = mySymbol == CellState.X ? CellState.O : CellState.X;
     }
 
+    /// <summary>Запускает фоновый опрос состояния игры раз в секунду.</summary>
+    private void StartPolling()
+    {
+        pollCts = new CancellationTokenSource();
+        _ = PollLoopAsync(pollCts.Token);
+    }
+
+    /// <summary>Опрашивает сервер, пока игра не завершится или страница не будет закрыта.</summary>
+    /// <param name="cancellationToken">Токен отмены опроса.</param>
+    private async Task PollLoopAsync(CancellationToken cancellationToken)
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(1));
+
+        try
+        {
+            while (await timer.WaitForNextTickAsync(cancellationToken))
+            {
+                await PollAsync();
+                if (isGameOver) break;
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Отмена при выходе со страницы — ожидаемое поведение.
+        }
+    }
+
+    /// <summary>Один цикл опроса: запрашивает игру и обновляет экран.</summary>
     private async Task PollAsync()
     {
         var updated = await gameClient.GetGameAsync(GameId);
@@ -88,9 +126,20 @@
             game = updated;
             isGameOver = game.State == GameState.PlayerWon || game.State == GameState.Draw;
             UpdateResult();
-            if (isGameOver) pollTimer?.Dispose();
+            if (isGameOver) pollCts?.Cancel();
             StateHasChanged();
         });
+    }
+
+    /// <summary>Перечитывает игру с сервера и обновляет экран.</summary>
+    private async Task RefreshGameAsync()
+    {
+        var actual = await gameClient.GetGameAsync(GameId);
+        if (actual == null) return;
+
+        game = actual;
+        isGameOver = game.State == GameState.PlayerWon || game.State == GameState.Draw;
+        UpdateResult();
     }
 
     private void UpdateResult()
@@ -113,9 +162,13 @@
                 _ => ""
             };
 
-            if (resultMessage == "Победа!") scoreService.AddWin();
-            else if (resultMessage == "Поражение!") scoreService.AddLoss();
-            else if (resultMessage == "Ничья!") scoreService.AddDraw();
+            if (!scoreCounted)
+            {
+                scoreCounted = true;
+                if (resultMessage == "Победа!") scoreService.AddWin();
+                else if (resultMessage == "Поражение!") scoreService.AddLoss();
+                else if (resultMessage == "Ничья!") scoreService.AddDraw();
+            }
 
             return;
         }
@@ -143,18 +196,13 @@
         if (game.CurrentTurnPlayerId != authService.UserId) return;
 
         game.Field.Cells[move.row][move.col] = mySymbol;
-        var success = await gameClient.MakeMoveAsync(game.Id, game.Field);
-        if (!success) return;
+        await gameClient.MakeMoveAsync(game.Id, game.Field);
 
-        game = await gameClient.GetGameAsync(game.Id);
-        if (game == null) return;
+        // Перечитываем состояние в любом случае: при отказе сервера это убирает ход,
+        // которого на сервере нет, при успехе — подтягивает ответ компьютера.
+        await RefreshGameAsync();
 
-        UpdateResult();
-        if (game.State != GameState.PlayerTurn && game.State != GameState.WaitingForPlayers)
-        {
-            isGameOver = true;
-            pollTimer?.Dispose();
-        }
+        if (isGameOver) pollCts?.Cancel();
     }
 
     private string GetPlayerName(CellState slot)
@@ -173,12 +221,17 @@
 
     private void BackToMenu()
     {
-        pollTimer?.Dispose();
+        pollCts?.Cancel();
         navigation.NavigateTo("/");
     }
 
+    /// <summary>Останавливает фоновый опрос при уходе со страницы.</summary>
     public void Dispose()
     {
-        pollTimer?.Dispose();
+        if (pollCts == null) return;
+
+        pollCts.Cancel();
+        pollCts.Dispose();
+        pollCts = null;
     }
 }

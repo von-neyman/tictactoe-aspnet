@@ -1,15 +1,19 @@
 namespace TicTacToe.Server.Datasource.Service;
 
-using System.Text;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+using TicTacToe.Server.Datasource.Repository;
 using TicTacToe.Server.Domain.Model;
-using TicTacToe.Server.Domain.Repository;
 using TicTacToe.Server.Domain.Service;
 
 /// <summary>Реализация сервиса пользователей с хешированием паролей.</summary>
 internal class UserService : IUserService
 {
+    /// <summary>Репозиторий для работы с пользователями.</summary>
     private readonly IUserRepository repository;
+
+    /// <summary>Хешер паролей.</summary>
     private readonly PasswordHasher<User> passwordHasher;
 
     /// <summary>Принимает репозиторий через конструктор.</summary>
@@ -41,35 +45,24 @@ internal class UserService : IUserService
             PasswordHash = passwordHasher.HashPassword(userForHashing, request.Password)
         };
 
-        repository.Add(user);
-        return true;
-    }
-
-    /// <summary>Проверяет заголовок Authorization и возвращает UUID пользователя.</summary>
-    /// <param name="authorizationHeader">Значение заголовка Authorization.</param>
-    /// <returns>UUID пользователя или null.</returns>
-    public Guid? Authenticate(string authorizationHeader)
-    {
-        if (string.IsNullOrWhiteSpace(authorizationHeader) || !authorizationHeader.StartsWith("Basic ", StringComparison.OrdinalIgnoreCase))
-            return null;
-
-        var encoded = authorizationHeader.Substring("Basic ".Length).Trim();
-        string decoded;
         try
         {
-            decoded = Encoding.UTF8.GetString(Convert.FromBase64String(encoded));
+            repository.Add(user);
+            return true;
         }
-        catch
+        catch (DbUpdateException exception) when (exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
         {
-            return null;
+            // Между проверкой выше и вставкой параллельный запрос успел создать пользователя с тем же логином.
+            return false;
         }
+    }
 
-        var index = decoded.IndexOf(':');
-        if (index < 0) return null;
-
-        var login = decoded.Substring(0, index);
-        var password = decoded.Substring(index + 1);
-
+    /// <summary>Проверяет пару логин/пароль и возвращает UUID пользователя.</summary>
+    /// <param name="login">Логин пользователя.</param>
+    /// <param name="password">Пароль в открытом виде.</param>
+    /// <returns>UUID пользователя или null, если логин не найден или пароль неверен.</returns>
+    public Guid? ValidateCredentials(string login, string password)
+    {
         var user = repository.GetByLogin(login);
         if (user == null) return null;
 
@@ -83,4 +76,9 @@ internal class UserService : IUserService
     /// <param name="id">Идентификатор пользователя.</param>
     /// <returns>Доменная модель пользователя или null.</returns>
     public User? GetById(Guid id) => repository.GetById(id);
+
+    /// <summary>Возвращает логины пользователей по их идентификаторам одним запросом.</summary>
+    /// <param name="ids">Идентификаторы пользователей.</param>
+    /// <returns>Словарь «UUID пользователя — логин» для найденных пользователей.</returns>
+    public Dictionary<Guid, string> GetLoginsByIds(IEnumerable<Guid> ids) => repository.GetLoginsByIds(ids);
 }

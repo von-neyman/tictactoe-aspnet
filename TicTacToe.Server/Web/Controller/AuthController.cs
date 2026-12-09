@@ -27,7 +27,7 @@ public class AuthController : ControllerBase
     {
         var domainRequest = WebMapper.SignUpRequestToDomain(request);
         var success = authService.Register(domainRequest);
-        if (!success) return Conflict(new ErrorResponse { Message = "Логин уже занят." });
+        if (!success) return BadRequest(new ErrorResponse { Message = "Логин уже занят." });
 
         return Ok();
     }

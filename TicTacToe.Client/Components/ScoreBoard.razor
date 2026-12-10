@@ -1,6 +1,7 @@
 ﻿@using TicTacToe.Client.Service
 @inject ScoreService scoreService
 
+@* Табло сессии: победы, поражения и ничьи текущего пользователя с момента входа. *@
 <div class="scoreboard">
     <span>Победы: @scoreService.Wins</span>
     <span>Поражения: @scoreService.Losses</span>

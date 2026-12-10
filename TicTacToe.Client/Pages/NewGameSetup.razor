@@ -53,10 +53,16 @@
 </div>
 
 @code {
+    /// <summary>Символ, выбранный игроком (по умолчанию крестики).</summary>
     private CellState playerSymbol = CellState.X;
+
+    /// <summary>Выбранная сложность компьютера (9 — полный просчёт, уровень «Мастер»).</summary>
     private int difficulty = 9;
+
+    /// <summary>Признак игры с компьютером: определяется по адресу страницы.</summary>
     private bool isComputerGame;
 
+    /// <summary>Проверяет аутентификацию и определяет, с кем играем.</summary>
     protected override void OnInitialized()
     {
         if (!authService.IsAuthenticated)
@@ -67,6 +73,7 @@
         isComputerGame = navigation.Uri.Contains("/game/computer/new");
     }
 
+    /// <summary>Создаёт игру на сервере и открывает её; для игры с человеком сложность не передаётся.</summary>
     private async Task StartGame()
     {
         var game = await gameClient.CreateGameAsync(playerSymbol, isComputerGame ? difficulty : null);
@@ -74,6 +81,7 @@
         navigation.NavigateTo($"/game/{game.Id}");
     }
 
+    /// <summary>Возвращает пользователя в главное меню.</summary>
     private void BackToMenu()
     {
         navigation.NavigateTo("/");

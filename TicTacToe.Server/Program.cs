@@ -1,11 +1,8 @@
 namespace TicTacToe.Server;
 
-using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Mvc;
 using TicTacToe.Server.DI;
-using TicTacToe.Server.Web.Authentication;
+using TicTacToe.Server.Logging;
 using TicTacToe.Server.Web.ExceptionHandling;
-using TicTacToe.Server.Web.Model;
 
 /// <summary>Точка входа приложения: настройка конвейера обработки запросов и запуск сервера.</summary>
 public class Program
@@ -21,35 +18,7 @@ public class Program
         builder.Services.AddSwaggerGen();
         builder.Services.AddHealthChecks();
 
-        // Ошибки валидации модели тоже отдаём в общем формате ErrorResponse, а не в виде ProblemDetails.
-        builder.Services.Configure<ApiBehaviorOptions>(options =>
-        {
-            options.InvalidModelStateResponseFactory = context =>
-            {
-                var message = string.Join(" ", context.ModelState.Values
-                    .SelectMany(entry => entry.Errors)
-                    .Select(error => string.IsNullOrWhiteSpace(error.ErrorMessage)
-                        ? error.Exception?.Message
-                        : error.ErrorMessage)
-                    .Where(text => !string.IsNullOrWhiteSpace(text)));
-
-                if (string.IsNullOrWhiteSpace(message)) message = "Некорректный запрос.";
-
-                return new BadRequestObjectResult(new ErrorResponse { Message = message });
-            };
-        });
-
-        builder.Services.AddAuthentication("Basic").AddScheme<AuthenticationSchemeOptions, UserAuthenticator>("Basic", null);
-        builder.Services.AddAuthorization();
-
-        var corsOrigins = builder.Configuration["CorsOrigins"] ?? "";
-        builder.Services.AddCors(options =>
-        {
-            options.AddDefaultPolicy(policy =>
-            {
-                policy.WithOrigins(corsOrigins).AllowAnyHeader().AllowAnyMethod();
-            });
-        });
+        builder.Logging.AddFileLogging(builder.Configuration, builder.Environment);
 
         Configuration.Configure(builder.Services, builder.Configuration);
 

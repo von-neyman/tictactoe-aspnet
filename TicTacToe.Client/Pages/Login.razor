@@ -23,11 +23,19 @@
 </div>
 
 @code {
+    /// <summary>Введённый логин.</summary>
     private string login = "";
+
+    /// <summary>Введённый пароль.</summary>
     private string password = "";
+
+    /// <summary>Текст ошибки, показываемый под формой.</summary>
     private string errorMessage = "";
+
+    /// <summary>Признак того, что запрос выполняется: блокирует кнопки от повторного нажатия.</summary>
     private bool isLoading;
 
+    /// <summary>Выполняет вход и переходит на главную при успехе.</summary>
     private async Task LoginAsync()
     {
         if (string.IsNullOrWhiteSpace(login) || string.IsNullOrWhiteSpace(password))
@@ -51,6 +59,7 @@
         navigation.NavigateTo("/");
     }
 
+    /// <summary>Регистрирует пользователя и сразу выполняет вход.</summary>
     private async Task SignUpAsync()
     {
         if (string.IsNullOrWhiteSpace(login) || string.IsNullOrWhiteSpace(password))

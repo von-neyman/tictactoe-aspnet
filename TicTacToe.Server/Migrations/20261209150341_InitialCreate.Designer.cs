@@ -12,7 +12,7 @@ using TicTacToe.Server.Datasource.Repository;
 namespace TicTacToe.Server.Migrations
 {
     [DbContext(typeof(GameDbContext))]
-    [Migration("20261125110723_InitialCreate")]
+    [Migration("20261209150341_InitialCreate")]
     partial class InitialCreate
     {
         /// <inheritdoc />
@@ -73,6 +73,12 @@ namespace TicTacToe.Server.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CreatorId");
+
+                    b.HasIndex("PlayerOId");
+
+                    b.HasIndex("PlayerXId");
+
                     b.ToTable("Games");
                 });
 
@@ -92,6 +98,9 @@ namespace TicTacToe.Server.Migrations
                         .HasColumnType("text");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("Login")
+                        .IsUnique();
 
                     b.ToTable("Users");
                 });

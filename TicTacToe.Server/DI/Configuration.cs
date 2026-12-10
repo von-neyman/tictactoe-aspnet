@@ -7,6 +7,7 @@ using Npgsql;
 using TicTacToe.Server.Datasource.Repository;
 using TicTacToe.Server.Datasource.Service;
 using TicTacToe.Server.Domain.Service;
+using TicTacToe.Server.Web.Configuration;
 
 /// <summary>Конфигурация графа зависимостей приложения.</summary>
 public static class Configuration
@@ -16,6 +17,10 @@ public static class Configuration
     /// <param name="configuration">Конфигурация приложения.</param>
     public static void Configure(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddApplicationCors(configuration);
+        services.AddBasicAuthentication();
+        services.AddErrorResponseFormat();
+
         var connectionString = configuration.GetConnectionString("DefaultConnection")
             ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
 
@@ -34,7 +39,6 @@ public static class Configuration
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IUserService, UserService>();
         services.AddScoped<IAuthService, AuthService>();
-
         services.AddScoped<IGameRepository, GameRepository>();
         services.AddScoped<IGameService, GameService>();
     }

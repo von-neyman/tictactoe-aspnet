@@ -9,9 +9,14 @@ using TicTacToe.Server.Domain.Service;
 /// <summary>Кастомный обработчик Basic Auth для аутентификации пользователей.</summary>
 public class UserAuthenticator : AuthenticationHandler<AuthenticationSchemeOptions>
 {
+    /// <summary>Сервис аутентификации.</summary>
     private readonly IAuthService authService;
 
     /// <summary>Конструктор обработчика.</summary>
+    /// <param name="options">Опции схемы аутентификации.</param>
+    /// <param name="logger">Фабрика логгеров.</param>
+    /// <param name="encoder">Кодировщик URL.</param>
+    /// <param name="authService">Сервис аутентификации.</param>
     public UserAuthenticator(
         IOptionsMonitor<AuthenticationSchemeOptions> options,
         ILoggerFactory logger,

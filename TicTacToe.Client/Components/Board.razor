@@ -1,6 +1,8 @@
 ﻿@using TicTacToe.Client.Enum
 @using TicTacToe.Client.Model
 
+@* Игровое поле: рисует матрицу клеток и сообщает родителю о клике по клетке. *@
+
 @if (game == null) return;
 
 <div class="board @(isGameOver ? "sepia" : "")">
@@ -21,12 +23,21 @@
 </div>
 
 @code {
+    /// <summary>Игра, поле которой нужно отрисовать (null — данные ещё не загружены).</summary>
     [Parameter] public GameDto? game { get; set; }
+
+    /// <summary>Признак завершения игры: поле затемняется, клики блокируются.</summary>
     [Parameter] public bool isGameOver { get; set; }
+
+    /// <summary>Обработчик клика по клетке; передаёт координаты (строка, столбец).</summary>
     [Parameter] public EventCallback<(int row, int col)> OnCellClick { get; set; }
 
+    /// <summary>Матрица клеток текущей игры; пустая, если игра ещё не загружена.</summary>
     private CellState[][] cells => game?.Field?.Cells ?? Array.Empty<CellState[]>();
 
+    /// <summary>Возвращает отображаемый символ для состояния клетки.</summary>
+    /// <param name="state">Состояние клетки.</param>
+    /// <returns>Символ для отображения или пустая строка.</returns>
     private string GetSymbol(CellState state) => state switch
     {
         CellState.X => "✕",

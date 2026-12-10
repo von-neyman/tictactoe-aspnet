@@ -38,8 +38,10 @@
 </div>
 
 @code {
+    /// <summary>Список незавершённых игр пользователя (null — данные ещё загружаются).</summary>
     private List<GameDto>? games;
 
+    /// <summary>Загружает незавершённые игры пользователя после проверки аутентификации.</summary>
     protected override async Task OnInitializedAsync()
     {
         if (!authService.IsAuthenticated)
@@ -50,16 +52,25 @@
         games = await gameClient.GetUserGamesAsync();
     }
 
+    /// <summary>Открывает выбранную игру.</summary>
+    /// <param name="gameId">Идентификатор игры.</param>
     private void OpenGame(Guid gameId) => navigation.NavigateTo($"/game/{gameId}");
 
+    /// <summary>Возвращает пользователя в главное меню.</summary>
     private void BackToMenu() => navigation.NavigateTo("/");
 
+    /// <summary>Собирает строку «Вы: логин и символ» для карточки игры.</summary>
+    /// <param name="game">Игра из списка.</param>
+    /// <returns>Текст для отображения.</returns>
     private string GetMyPart(GameDto game)
     {
         var mySymbol = game.PlayerXId == authService.UserId ? CellState.X : CellState.O;
         return $"Вы: {authService.Login} {GetSymbol(mySymbol)}";
     }
 
+    /// <summary>Собирает строку «Противник: имя и символ» для карточки игры.</summary>
+    /// <param name="game">Игра из списка.</param>
+    /// <returns>Текст для отображения.</returns>
     private string GetOpponentPart(GameDto game)
     {
         var mySymbol = game.PlayerXId == authService.UserId ? CellState.X : CellState.O;
@@ -68,6 +79,9 @@
         return $"Противник: {opponentName} {GetSymbol(opponentSymbol)}";
     }
 
+    /// <summary>Описывает, чей сейчас ход в игре.</summary>
+    /// <param name="game">Игра из списка.</param>
+    /// <returns>Текст для отображения.</returns>
     private string GetTurnInfo(GameDto game)
     {
         if (game.CurrentTurnPlayerId == null) return "Ожидание игрока";
@@ -76,6 +90,10 @@
         return $"Ход {GetPlayerName(game, turnSymbol)}";
     }
 
+    /// <summary>Возвращает отображаемое имя игрока в указанном слоте.</summary>
+    /// <param name="game">Игра из списка.</param>
+    /// <param name="slot">Слот (X или O).</param>
+    /// <returns>Логин человека, имя компьютера или прочерк для пустого слота.</returns>
     private string GetPlayerName(GameDto game, CellState slot)
     {
         var type = slot == CellState.X ? game.PlayerXType : game.PlayerOType;
@@ -88,6 +106,9 @@
         };
     }
 
+    /// <summary>Возвращает отображаемый символ для состояния клетки.</summary>
+    /// <param name="state">Состояние клетки.</param>
+    /// <returns>Символ для отображения или пустая строка.</returns>
     private string GetSymbol(CellState state) => state switch
     {
         CellState.X => "✕",

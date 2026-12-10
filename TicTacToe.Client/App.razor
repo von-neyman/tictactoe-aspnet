@@ -1,8 +1,10 @@
-﻿<Router AppAssembly="@typeof(App).Assembly">
+﻿@* Корневой роутер приложения: выбирает страницу по адресу и подключает общий макет. *@
+<Router AppAssembly="@typeof(App).Assembly">
     <Found Context="routeData">
         <RouteView RouteData="@routeData" DefaultLayout="@typeof(MainLayout)" />
         <FocusOnNavigate RouteData="@routeData" Selector="h1" />
     </Found>
+    @* Страница для адресов, которых нет в приложении. *@
     <NotFound>
         <PageTitle>Not found</PageTitle>
         <LayoutView Layout="@typeof(MainLayout)">

@@ -11,9 +11,11 @@ using TicTacToe.Server.Web.Model;
 [Route("auth")]
 public class AuthController : ControllerBase
 {
+    /// <summary>Сервис аутентификации.</summary>
     private readonly IAuthService authService;
 
     /// <summary>Принимает сервис аутентификации через конструктор.</summary>
+    /// <param name="authService">Сервис аутентификации.</param>
     public AuthController(IAuthService authService)
     {
         this.authService = authService;

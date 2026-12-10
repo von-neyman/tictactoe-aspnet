@@ -11,9 +11,11 @@ using TicTacToe.Server.Web.Model;
 [Route("user")]
 public class UserController : ControllerBase
 {
+    /// <summary>Сервис пользователей.</summary>
     private readonly IUserService userService;
 
     /// <summary>Принимает сервис пользователей через конструктор.</summary>
+    /// <param name="userService">Сервис пользователей.</param>
     public UserController(IUserService userService)
     {
         this.userService = userService;

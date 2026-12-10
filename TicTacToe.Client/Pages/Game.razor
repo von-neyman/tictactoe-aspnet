@@ -35,13 +35,25 @@
 </div>
 
 @code {
+    /// <summary>Идентификатор игры из адреса страницы.</summary>
     [Parameter] public Guid GameId { get; set; }
 
+    /// <summary>Текущее состояние игры (null — данные ещё загружаются).</summary>
     private GameDto? game;
+
+    /// <summary>Признак завершения партии.</summary>
     private bool isGameOver;
+
+    /// <summary>Текст результата или подсказки о том, чей ход.</summary>
     private string resultMessage = "";
+
+    /// <summary>CSS-класс цвета сообщения результата (win, lose, draw).</summary>
     private string resultColor = "";
+
+    /// <summary>Символ текущего пользователя (X или O).</summary>
     private CellState mySymbol;
+
+    /// <summary>Символ противника.</summary>
     private CellState opponentSymbol;
 
     /// <summary>Признак того, что результат этой партии уже учтён в счётчике сессии.</summary>
@@ -50,6 +62,7 @@
     /// <summary>Источник отмены для фонового опроса состояния игры.</summary>
     private CancellationTokenSource? pollCts;
 
+    /// <summary>Загружает игру, определяет символы и запускает опрос для игры с человеком.</summary>
     protected override async Task OnInitializedAsync()
     {
         if (!authService.IsAuthenticated)
@@ -79,8 +92,12 @@
         }
     }
 
+    /// <summary>Проверяет, что текущий пользователь участвует в игре.</summary>
+    /// <param name="g">Проверяемая игра.</param>
+    /// <returns>true, если пользователь занимает слот X или O.</returns>
     private bool IsParticipant(GameDto g) => g.PlayerXId == authService.UserId || g.PlayerOId == authService.UserId;
 
+    /// <summary>Определяет символ пользователя и символ противника по данным игры.</summary>
     private void UpdateSymbols()
     {
         if (game == null) return;
@@ -142,6 +159,7 @@
         UpdateResult();
     }
 
+    /// <summary>Обновляет сообщение о результате или о текущем ходе и один раз учитывает результат в счётчике сессии.</summary>
     private void UpdateResult()
     {
         if (game == null) return;
@@ -189,6 +207,8 @@
         resultColor = "";
     }
 
+    /// <summary>Отправляет ход и перечитывает состояние игры с сервера.</summary>
+    /// <param name="move">Координаты клетки (строка, столбец).</param>
     private async Task HandleCellClick((int row, int col) move)
     {
         if (game == null || isGameOver) return;
@@ -205,6 +225,9 @@
         if (isGameOver) pollCts?.Cancel();
     }
 
+    /// <summary>Возвращает отображаемое имя игрока в указанном слоте.</summary>
+    /// <param name="slot">Слот (X или O).</param>
+    /// <returns>Логин человека, имя компьютера или прочерк для пустого слота.</returns>
     private string GetPlayerName(CellState slot)
     {
         if (game == null) return "";
@@ -219,6 +242,7 @@
         };
     }
 
+    /// <summary>Останавливает опрос и возвращает пользователя в главное меню.</summary>
     private void BackToMenu()
     {
         pollCts?.Cancel();

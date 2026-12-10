@@ -47,6 +47,27 @@ namespace TicTacToe.Server.Migrations
                 {
                     table.PrimaryKey("PK_Users", x => x.Id);
                 });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Games_CreatorId",
+                table: "Games",
+                column: "CreatorId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Games_PlayerOId",
+                table: "Games",
+                column: "PlayerOId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Games_PlayerXId",
+                table: "Games",
+                column: "PlayerXId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Users_Login",
+                table: "Users",
+                column: "Login",
+                unique: true);
         }
 
         /// <inheritdoc />

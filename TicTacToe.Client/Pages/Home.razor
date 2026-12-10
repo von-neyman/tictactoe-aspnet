@@ -18,6 +18,7 @@
 </div>
 
 @code {
+    /// <summary>Не пускает на главную неаутентифицированного пользователя.</summary>
     protected override void OnInitialized()
     {
         if (!authService.IsAuthenticated)
@@ -26,14 +27,19 @@
         }
     }
 
+    /// <summary>Открывает экран настройки игры с компьютером.</summary>
     private void PlayWithComputer() => navigation.NavigateTo("/game/computer/new");
 
+    /// <summary>Открывает экран настройки игры с другим человеком.</summary>
     private void CreateGame() => navigation.NavigateTo("/game/human/new");
 
+    /// <summary>Открывает список игр, к которым можно присоединиться.</summary>
     private void JoinGame() => navigation.NavigateTo("/game/join");
 
+    /// <summary>Открывает список незавершённых игр текущего пользователя.</summary>
     private void LoadGame() => navigation.NavigateTo("/game/my");
 
+    /// <summary>Сбрасывает учётные данные и статистику сессии, возвращает на экран входа.</summary>
     private void Logout()
     {
         authService.Clear();

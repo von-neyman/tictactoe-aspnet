@@ -7,6 +7,7 @@ using Npgsql;
 using TicTacToe.Server.Datasource.Repository;
 using TicTacToe.Server.Datasource.Service;
 using TicTacToe.Server.Domain.Service;
+using TicTacToe.Server.Security;
 using TicTacToe.Server.Web.Configuration;
 
 /// <summary>Конфигурация графа зависимостей приложения.</summary>
@@ -19,6 +20,7 @@ public static class Configuration
     {
         services.AddApplicationCors(configuration);
         services.AddBasicAuthentication();
+        services.AddJwtOptions(configuration);
         services.AddErrorResponseFormat();
 
         var connectionString = configuration.GetConnectionString("DefaultConnection")

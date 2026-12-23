@@ -84,4 +84,29 @@ internal static class WebMapper
             Password = request.Password
         };
     }
+
+    /// <summary>Преобразует Web-модель JwtRequest в доменную.</summary>
+    /// <param name="request">Модель запроса входа от клиента.</param>
+    /// <returns>Доменная модель запроса входа.</returns>
+    internal static Domain.Model.JwtRequest JwtRequestToDomain(Web.Model.JwtRequest request)
+    {
+        return new Domain.Model.JwtRequest
+        {
+            Login = request.Login,
+            Password = request.Password
+        };
+    }
+
+    /// <summary>Преобразует доменную модель JwtResponse в модель веб-слоя.</summary>
+    /// <param name="domain">Доменная модель ответа с токенами.</param>
+    /// <returns>Модель ответа с токенами для клиента.</returns>
+    internal static Web.Model.JwtResponse JwtResponseToDto(Domain.Model.JwtResponse domain)
+    {
+        return new Web.Model.JwtResponse
+        {
+            Type = domain.Type,
+            AccessToken = domain.AccessToken,
+            RefreshToken = domain.RefreshToken
+        };
+    }
 }

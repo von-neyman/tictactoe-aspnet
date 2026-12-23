@@ -38,6 +38,7 @@ public static class Configuration
 
         services.AddDbContext<GameDbContext>(options => options.UseNpgsql(connectionString));
 
+        services.AddSingleton<IJwtProvider, JwtProvider>();
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IUserService, UserService>();
         services.AddScoped<IAuthService, AuthService>();

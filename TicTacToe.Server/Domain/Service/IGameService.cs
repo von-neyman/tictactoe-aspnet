@@ -29,6 +29,11 @@ public interface IGameService
     /// <returns>Список игр.</returns>
     List<Game> GetUserGames(Guid? userId = null);
 
+    /// <summary>Возвращает список завершённых игр пользователя: победы и ничьи, свежие сверху.</summary>
+    /// <param name="userId">UUID пользователя.</param>
+    /// <returns>Список игр.</returns>
+    List<Game> GetFinishedGames(Guid userId);
+
     /// <summary>Делает ход игрока и (если нужно) ход компьютера.</summary>
     /// <param name="gameId">Идентификатор игры.</param>
     /// <param name="playerId">UUID игрока, делающего ход.</param>

@@ -58,9 +58,7 @@ public class GameController : ControllerBase
         var games = gameService.GetAvailableGames(userId);
         var logins = GetLogins(games);
 
-        var dtos = games
-            .Select(game => WebMapper.GameToAvailableDto(game, logins.GetValueOrDefault(game.CreatorId) ?? "Unknown"))
-            .ToList();
+        var dtos = games.Select(game => WebMapper.GameToAvailableDto(game, logins.GetValueOrDefault(game.CreatorId) ?? "Unknown")).ToList();
 
         return Ok(dtos);
     }
@@ -71,6 +69,17 @@ public class GameController : ControllerBase
     {
         var userId = User.GetUserId();
         var games = gameService.GetUserGames(userId);
+        var logins = GetLogins(games);
+
+        return Ok(games.Select(game => WebMapper.GameToDto(game, logins)).ToList());
+    }
+
+    /// <summary>Возвращает список завершённых игр текущего пользователя.</summary>
+    [HttpGet("history")]
+    public IActionResult GetFinishedGames()
+    {
+        var userId = User.GetUserId();
+        var games = gameService.GetFinishedGames(userId);
         var logins = GetLogins(games);
 
         return Ok(games.Select(game => WebMapper.GameToDto(game, logins)).ToList());

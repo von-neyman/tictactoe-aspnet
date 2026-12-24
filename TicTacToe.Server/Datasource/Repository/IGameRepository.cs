@@ -23,4 +23,9 @@ public interface IGameRepository
     /// <param name="userId">Идентификатор пользователя.</param>
     /// <returns>Список моделей игр.</returns>
     List<GameEntity> GetUserGames(Guid? userId = null);
+
+    /// <summary>Возвращает список завершённых игр пользователя: победы и ничьи, свежие сверху.</summary>
+    /// <param name="userId">Идентификатор пользователя.</param>
+    /// <returns>Список моделей игр.</returns>
+    List<GameEntity> GetFinishedGames(Guid userId);
 }

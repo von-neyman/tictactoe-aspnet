@@ -52,4 +52,12 @@ internal class GameRepository : IGameRepository
         if (userId.HasValue) query = query.Where(g => g.PlayerXId == userId || g.PlayerOId == userId);
         return query.ToList();
     }
+
+    /// <summary>Возвращает список завершённых игр пользователя: победы и ничьи, свежие сверху.</summary>
+    /// <param name="userId">Идентификатор пользователя.</param>
+    /// <returns>Список моделей игр.</returns>
+    public List<GameEntity> GetFinishedGames(Guid userId)
+    {
+        return context.Games.Where(g => (g.State == GameState.PlayerWon || g.State == GameState.Draw) && (g.PlayerXId == userId || g.PlayerOId == userId)).OrderByDescending(g => g.CreatedAt).ToList();
+    }
 }

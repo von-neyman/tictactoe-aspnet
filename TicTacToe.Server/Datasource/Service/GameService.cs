@@ -66,6 +66,15 @@ internal class GameService : IGameService
         return entities.Select(DatasourceMapper.GameToDomain).ToList();
     }
 
+    /// <summary>Возвращает список завершённых игр пользователя.</summary>
+    /// <param name="userId">UUID пользователя.</param>
+    /// <returns>Список игр.</returns>
+    public List<Game> GetFinishedGames(Guid userId)
+    {
+        var entities = repository.GetFinishedGames(userId);
+        return entities.Select(DatasourceMapper.GameToDomain).ToList();
+    }
+
     /// <summary>Делает ход игрока и (если нужно) ход компьютера.</summary>
     /// <param name="gameId">Идентификатор игры.</param>
     /// <param name="playerId">UUID игрока, делающего ход.</param>

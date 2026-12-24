@@ -19,7 +19,7 @@ public static class Configuration
     public static void Configure(IServiceCollection services, IConfiguration configuration)
     {
         services.AddApplicationCors(configuration);
-        services.AddBasicAuthentication();
+        services.AddBearerAuthentication();
         services.AddJwtOptions(configuration);
         services.AddErrorResponseFormat();
 

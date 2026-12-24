@@ -1,10 +1,10 @@
 ﻿namespace TicTacToe.Server.Web.Controller;
 
-using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TicTacToe.Server.Domain.Model;
 using TicTacToe.Server.Domain.Service;
+using TicTacToe.Server.Web.Authentication;
 using TicTacToe.Server.Web.Mapper;
 using TicTacToe.Server.Web.Model;
 
@@ -34,7 +34,7 @@ public class GameController : ControllerBase
     [HttpPost("new")]
     public IActionResult NewGame([FromBody] NewGameRequest request)
     {
-        var userId = GetUserId();
+        var userId = User.GetUserId();
         var game = gameService.NewGame(userId, request.PlayerSymbol, request.Difficulty);
         return Ok(WebMapper.GameToDto(game, GetLogins(game)));
     }
@@ -44,7 +44,7 @@ public class GameController : ControllerBase
     [HttpPost("join")]
     public IActionResult JoinGame([FromBody] JoinGameRequest request)
     {
-        var userId = GetUserId();
+        var userId = User.GetUserId();
         var success = gameService.JoinGame(request.GameId, userId);
         if (!success) return BadRequest(new ErrorResponse { Message = "Не удалось присоединиться к игре." });
         return Ok();
@@ -54,7 +54,7 @@ public class GameController : ControllerBase
     [HttpGet("available")]
     public IActionResult GetAvailableGames()
     {
-        var userId = GetUserId();
+        var userId = User.GetUserId();
         var games = gameService.GetAvailableGames(userId);
         var logins = GetLogins(games);
 
@@ -69,7 +69,7 @@ public class GameController : ControllerBase
     [HttpGet("my")]
     public IActionResult GetUserGames()
     {
-        var userId = GetUserId();
+        var userId = User.GetUserId();
         var games = gameService.GetUserGames(userId);
         var logins = GetLogins(games);
 
@@ -82,7 +82,7 @@ public class GameController : ControllerBase
     [HttpPost("{id}/move")]
     public IActionResult MakeMove(Guid id, [FromBody] GameFieldDto field)
     {
-        var userId = GetUserId();
+        var userId = User.GetUserId();
         var playerField = WebMapper.GameFieldToDomain(field);
         var success = gameService.MakeMove(id, userId, playerField);
         if (!success) return BadRequest(new ErrorResponse { Message = "Некорректный ход." });
@@ -119,12 +119,4 @@ public class GameController : ControllerBase
     /// <param name="game">Игра, для которой нужны логины.</param>
     /// <returns>Словарь «UUID пользователя — логин».</returns>
     private Dictionary<Guid, string> GetLogins(Game game) => GetLogins(new[] { game });
-
-    /// <summary>Возвращает UUID текущего пользователя из ClaimsPrincipal.</summary>
-    /// <returns>UUID пользователя.</returns>
-    private Guid GetUserId()
-    {
-        var claim = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        return Guid.Parse(claim!);
-    }
 }

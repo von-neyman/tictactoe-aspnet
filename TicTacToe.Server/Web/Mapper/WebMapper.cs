@@ -73,6 +73,18 @@ internal static class WebMapper
         };
     }
 
+    /// <summary>Преобразует доменную модель пользователя в модель веб-слоя.</summary>
+    /// <param name="domain">Доменная модель пользователя.</param>
+    /// <returns>Модель пользователя для клиента.</returns>
+    internal static UserDto UserToDto(User domain)
+    {
+        return new UserDto
+        {
+            Id = domain.Id,
+            Login = domain.Login
+        };
+    }
+
     /// <summary>Преобразует Web-модель SignUpRequest в доменную.</summary>
     /// <param name="request">Модель запроса на регистрацию от клиента.</param>
     /// <returns>Доменная модель запроса на регистрацию.</returns>

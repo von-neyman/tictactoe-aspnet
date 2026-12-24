@@ -3,6 +3,7 @@ namespace TicTacToe.Server.Web.Controller;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TicTacToe.Server.Domain.Service;
+using TicTacToe.Server.Web.Authentication;
 using TicTacToe.Server.Web.Mapper;
 using TicTacToe.Server.Web.Model;
 
@@ -34,15 +35,39 @@ public class AuthController : ControllerBase
         return Ok();
     }
 
-    /// <summary>Авторизует пользователя по заголовку Authorization и возвращает его UUID.</summary>
+    /// <summary>Проверяет логин и пароль и возвращает пару токенов.</summary>
+    /// <param name="request">Логин и пароль.</param>
     [HttpPost("login")]
     [AllowAnonymous]
-    public IActionResult Login()
+    public IActionResult Login([FromBody] Web.Model.JwtRequest request)
     {
-        var header = Request.Headers["Authorization"].ToString();
-        var userId = authService.Authenticate(header);
-        if (userId == null) return Unauthorized(new ErrorResponse { Message = "Неверный логин или пароль." });
+        var response = authService.Authenticate(WebMapper.JwtRequestToDomain(request));
+        if (response == null) return Unauthorized(new ErrorResponse { Message = "Неверный логин или пароль." });
 
-        return Ok(new { Id = userId.Value });
+        return Ok(WebMapper.JwtResponseToDto(response));
+    }
+
+    /// <summary>Выдаёт новый access-токен по действующему refresh-токену.</summary>
+    /// <param name="request">Refresh-токен.</param>
+    [HttpPost("access-token")]
+    [AllowAnonymous]
+    public IActionResult RenewAccessToken([FromBody] RefreshJwtRequest request)
+    {
+        var response = authService.RenewAccessToken(request.RefreshToken);
+        if (response == null) return Unauthorized(new ErrorResponse { Message = "Недействительный токен обновления." });
+
+        return Ok(WebMapper.JwtResponseToDto(response));
+    }
+
+    /// <summary>Выдаёт новую пару токенов по действующему refresh-токену.</summary>
+    /// <param name="request">Refresh-токен.</param>
+    [HttpPost("refresh-token")]
+    [Authorize]
+    public IActionResult RenewRefreshToken([FromBody] RefreshJwtRequest request)
+    {
+        var response = authService.RenewRefreshToken(request.RefreshToken, User.GetUserId());
+        if (response == null) return Unauthorized(new ErrorResponse { Message = "Недействительный токен обновления." });
+
+        return Ok(WebMapper.JwtResponseToDto(response));
     }
 }

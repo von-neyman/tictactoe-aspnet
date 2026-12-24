@@ -57,11 +57,11 @@ internal class UserService : IUserService
         }
     }
 
-    /// <summary>Проверяет пару логин/пароль и возвращает UUID пользователя.</summary>
+    /// <summary>Проверяет пару логин/пароль и возвращает пользователя.</summary>
     /// <param name="login">Логин пользователя.</param>
     /// <param name="password">Пароль в открытом виде.</param>
-    /// <returns>UUID пользователя или null, если логин не найден или пароль неверен.</returns>
-    public Guid? ValidateCredentials(string login, string password)
+    /// <returns>Доменная модель пользователя либо null, если логин не найден или пароль неверен.</returns>
+    public User? ValidateCredentials(string login, string password)
     {
         var user = repository.GetByLogin(login);
         if (user == null) return null;
@@ -69,7 +69,7 @@ internal class UserService : IUserService
         var result = passwordHasher.VerifyHashedPassword(user, user.PasswordHash, password);
         if (result == PasswordVerificationResult.Failed) return null;
 
-        return user.Id;
+        return user;
     }
 
     /// <summary>Возвращает пользователя по идентификатору или null.</summary>

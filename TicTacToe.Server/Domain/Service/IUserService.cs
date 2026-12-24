@@ -10,11 +10,11 @@ public interface IUserService
     /// <returns>true, если регистрация успешна; false, если логин занят.</returns>
     bool Register(SignUpRequest request);
 
-    /// <summary>Проверяет пару логин/пароль и возвращает UUID пользователя.</summary>
+    /// <summary>Проверяет пару логин/пароль и возвращает пользователя.</summary>
     /// <param name="login">Логин пользователя.</param>
     /// <param name="password">Пароль в открытом виде.</param>
-    /// <returns>UUID пользователя или null, если логин не найден или пароль неверен.</returns>
-    Guid? ValidateCredentials(string login, string password);
+    /// <returns>Доменная модель пользователя либо null, если логин не найден или пароль неверен.</returns>
+    User? ValidateCredentials(string login, string password);
 
     /// <summary>Возвращает пользователя по идентификатору или null.</summary>
     /// <param name="id">Идентификатор пользователя.</param>

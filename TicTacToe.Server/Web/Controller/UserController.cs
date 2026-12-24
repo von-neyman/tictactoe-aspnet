@@ -3,6 +3,8 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TicTacToe.Server.Domain.Service;
+using TicTacToe.Server.Web.Authentication;
+using TicTacToe.Server.Web.Mapper;
 using TicTacToe.Server.Web.Model;
 
 /// <summary>Контроллер для получения информации о пользователе.</summary>
@@ -29,7 +31,16 @@ public class UserController : ControllerBase
         var user = userService.GetById(id);
         if (user == null) return NotFound(new ErrorResponse { Message = "Пользователь не найден." });
 
-        var dto = new UserDto { Id = user.Id, Login = user.Login };
-        return Ok(dto);
+        return Ok(WebMapper.UserToDto(user));
+    }
+
+    /// <summary>Возвращает информацию о текущем пользователе по access-токену.</summary>
+    [HttpGet("me")]
+    public IActionResult GetCurrentUser()
+    {
+        var user = userService.GetById(User.GetUserId());
+        if (user == null) return NotFound(new ErrorResponse { Message = "Пользователь не найден." });
+
+        return Ok(WebMapper.UserToDto(user));
     }
 }

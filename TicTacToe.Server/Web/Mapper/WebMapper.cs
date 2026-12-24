@@ -85,6 +85,23 @@ internal static class WebMapper
         };
     }
 
+    /// <summary>Преобразует доменную запись таблицы лидеров в модель веб-слоя.</summary>
+    /// <param name="domain">Доменная запись таблицы лидеров.</param>
+    /// <param name="login">Логин игрока.</param>
+    /// <returns>Строка таблицы лидеров для клиента.</returns>
+    internal static LeaderboardEntryDto LeaderboardEntryToDto(LeaderboardEntry domain, string login)
+    {
+        return new LeaderboardEntryDto
+        {
+            UserId = domain.UserId,
+            Login = login,
+            WinRatio = domain.WinRatio,
+            Wins = domain.Wins,
+            Losses = domain.Losses,
+            Draws = domain.Draws
+        };
+    }
+
     /// <summary>Преобразует Web-модель SignUpRequest в доменную.</summary>
     /// <param name="request">Модель запроса на регистрацию от клиента.</param>
     /// <returns>Доменная модель запроса на регистрацию.</returns>

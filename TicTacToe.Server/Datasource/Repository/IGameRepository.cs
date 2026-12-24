@@ -28,4 +28,9 @@ public interface IGameRepository
     /// <param name="userId">Идентификатор пользователя.</param>
     /// <returns>Список моделей игр.</returns>
     List<GameEntity> GetFinishedGames(Guid userId);
+
+    /// <summary>Возвращает первых N игроков, отсортированных по соотношению побед.</summary>
+    /// <param name="count">Количество игроков.</param>
+    /// <returns>Строки таблицы лидеров.</returns>
+    List<LeaderboardRow> GetLeaderboard(int count);
 }

@@ -1,5 +1,6 @@
 ﻿namespace TicTacToe.Server.Web.Controller;
 
+using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TicTacToe.Server.Domain.Model;
@@ -85,6 +86,19 @@ public class GameController : ControllerBase
         return Ok(games.Select(game => WebMapper.GameToDto(game, logins)).ToList());
     }
 
+    /// <summary>Возвращает таблицу лидеров: первых N игроков по соотношению побед.</summary>
+    /// <param name="count">Количество игроков в таблице (от 1 до 100).</param>
+    [HttpGet("leaderboard")]
+    public IActionResult GetLeaderboard([FromQuery][Required(ErrorMessage = "Количество игроков не передано.")][Range(1, 100, ErrorMessage = "Количество игроков должно быть от 1 до 100.")] int? count)
+    {
+        var entries = gameService.GetTopPlayers(count!.Value);
+        var logins = GetLogins(entries.Select(entry => entry.UserId));
+
+        var dtos = entries.Select(entry => WebMapper.LeaderboardEntryToDto(entry, logins.GetValueOrDefault(entry.UserId) ?? "Unknown")).ToList();
+
+        return Ok(dtos);
+    }
+
     /// <summary>Делает ход игрока и (если нужно) ход компьютера.</summary>
     /// <param name="id">Идентификатор игры.</param>
     /// <param name="field">Состояние поля после хода.</param>
@@ -121,8 +135,13 @@ public class GameController : ControllerBase
             if (game.PlayerOId.HasValue) ids.Add(game.PlayerOId.Value);
         }
 
-        return userService.GetLoginsByIds(ids);
+        return GetLogins(ids);
     }
+
+    /// <summary>Собирает логины пользователей по их идентификаторам одним запросом к хранилищу.</summary>
+    /// <param name="ids">Идентификаторы пользователей.</param>
+    /// <returns>Словарь «UUID пользователя — логин».</returns>
+    private Dictionary<Guid, string> GetLogins(IEnumerable<Guid> ids) => userService.GetLoginsByIds(ids);
 
     /// <summary>Собирает логины участников и создателя одной игры одним запросом к хранилищу.</summary>
     /// <param name="game">Игра, для которой нужны логины.</param>

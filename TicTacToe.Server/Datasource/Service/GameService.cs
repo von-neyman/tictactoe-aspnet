@@ -75,6 +75,15 @@ internal class GameService : IGameService
         return entities.Select(DatasourceMapper.GameToDomain).ToList();
     }
 
+    /// <summary>Возвращает первых N игроков таблицы лидеров.</summary>
+    /// <param name="count">Количество игроков.</param>
+    /// <returns>Список лучших игроков.</returns>
+    public List<LeaderboardEntry> GetTopPlayers(int count)
+    {
+        var rows = repository.GetLeaderboard(count);
+        return rows.Select(DatasourceMapper.LeaderboardRowToEntry).ToList();
+    }
+
     /// <summary>Делает ход игрока и (если нужно) ход компьютера.</summary>
     /// <param name="gameId">Идентификатор игры.</param>
     /// <param name="playerId">UUID игрока, делающего ход.</param>

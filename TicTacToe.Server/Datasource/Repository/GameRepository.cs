@@ -60,4 +60,59 @@ internal class GameRepository : IGameRepository
     {
         return context.Games.Where(g => (g.State == GameState.PlayerWon || g.State == GameState.Draw) && (g.PlayerXId == userId || g.PlayerOId == userId)).OrderByDescending(g => g.CreatedAt).ToList();
     }
+
+    /// <summary>Возвращает первых N игроков, отсортированных по соотношению побед.</summary>
+    /// <param name="count">Количество игроков.</param>
+    /// <returns>Строки таблицы лидеров.</returns>
+    public List<LeaderboardRow> GetLeaderboard(int count)
+    {
+        var xParticipations = context.Games.Where(g => (g.State == GameState.PlayerWon || g.State == GameState.Draw) && g.PlayerXId != null)
+            .Select(g => new
+            {
+                UserId = g.PlayerXId!.Value,
+                Win = g.State == GameState.PlayerWon && g.WinnerPlayerId == g.PlayerXId ? 1 : 0,
+                Loss = g.State == GameState.PlayerWon && g.WinnerPlayerId != g.PlayerXId ? 1 : 0,
+                Draw = g.State == GameState.Draw ? 1 : 0
+            });
+
+        var oParticipations = context.Games.Where(g => (g.State == GameState.PlayerWon || g.State == GameState.Draw) && g.PlayerOId != null)
+            .Select(g => new
+            {
+                UserId = g.PlayerOId!.Value,
+                Win = g.State == GameState.PlayerWon && g.WinnerPlayerId == g.PlayerOId ? 1 : 0,
+                Loss = g.State == GameState.PlayerWon && g.WinnerPlayerId != g.PlayerOId ? 1 : 0,
+                Draw = g.State == GameState.Draw ? 1 : 0
+            });
+
+        return xParticipations.Concat(oParticipations).GroupBy(p => p.UserId)
+            .Select(g => new
+            {
+                UserId = g.Key,
+                Wins = g.Sum(p => p.Win),
+                Losses = g.Sum(p => p.Loss),
+                Draws = g.Sum(p => p.Draw)
+            })
+            .Select(g => new
+            {
+                g.UserId,
+                g.Wins,
+                g.Losses,
+                g.Draws,
+                WinRatio = g.Losses + g.Draws == 0 ? (double?)null : (double)g.Wins / (g.Losses + g.Draws)
+            })
+            .OrderBy(g => g.WinRatio == null ? 0 : 1)
+            .ThenByDescending(g => g.WinRatio)
+            .ThenByDescending(g => g.Wins)
+            .ThenBy(g => g.UserId)
+            .Take(count)
+            .Select(g => new LeaderboardRow
+            {
+                UserId = g.UserId,
+                Wins = g.Wins,
+                Losses = g.Losses,
+                Draws = g.Draws,
+                WinRatio = g.WinRatio
+            })
+            .ToList();
+    }
 }

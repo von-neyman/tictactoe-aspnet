@@ -34,6 +34,11 @@ public interface IGameService
     /// <returns>Список игр.</returns>
     List<Game> GetFinishedGames(Guid userId);
 
+    /// <summary>Возвращает первых N игроков таблицы лидеров.</summary>
+    /// <param name="count">Количество игроков.</param>
+    /// <returns>Список лучших игроков.</returns>
+    List<LeaderboardEntry> GetTopPlayers(int count);
+
     /// <summary>Делает ход игрока и (если нужно) ход компьютера.</summary>
     /// <param name="gameId">Идентификатор игры.</param>
     /// <param name="playerId">UUID игрока, делающего ход.</param>

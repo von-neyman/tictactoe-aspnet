@@ -43,6 +43,21 @@ internal static class DatasourceMapper
         };
     }
 
+    /// <summary>Преобразует строку таблицы лидеров в доменную модель.</summary>
+    /// <param name="row">Строка таблицы лидеров из базы данных.</param>
+    /// <returns>Доменная модель записи таблицы лидеров.</returns>
+    internal static LeaderboardEntry LeaderboardRowToEntry(LeaderboardRow row)
+    {
+        return new LeaderboardEntry
+        {
+            UserId = row.UserId,
+            Wins = row.Wins,
+            Losses = row.Losses,
+            Draws = row.Draws,
+            WinRatio = row.WinRatio
+        };
+    }
+
     /// <summary>Сериализует поле в JSON.</summary>
     /// <param name="field">Доменная модель поля.</param>
     /// <returns>JSON-строка с матрицей клеток.</returns>

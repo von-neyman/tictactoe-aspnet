@@ -16,6 +16,7 @@ services:
     image: ghcr.io/von-neyman/tictactoe-aspnet-migrator:latest
     environment:
       - ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=tictactoe;Username=postgres;Password=secret
+      - Jwt__Key=docker-dev-signing-key-not-for-production
     depends_on:
       postgres:
         condition: service_healthy
@@ -26,6 +27,7 @@ services:
       - ASPNETCORE_ENVIRONMENT=${ENV:-Production}
       - CorsOrigins=http://localhost:8080
       - ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=tictactoe;Username=postgres;Password=secret
+      - Jwt__Key=docker-dev-signing-key-not-for-production
     depends_on:
       migrator:
         condition: service_completed_successfully

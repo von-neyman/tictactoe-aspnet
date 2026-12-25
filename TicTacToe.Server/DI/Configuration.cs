@@ -22,6 +22,7 @@ public static class Configuration
         services.AddBearerAuthentication();
         services.AddJwtOptions(configuration);
         services.AddErrorResponseFormat();
+        services.AddApplicationSwagger();
 
         var connectionString = configuration.GetConnectionString("DefaultConnection")
             ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");

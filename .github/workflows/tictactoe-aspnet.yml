@@ -40,7 +40,7 @@ jobs:
       - name: Server - Check run
         id: server-checkrun
         run: |
-          docker run -d --name server-smoketest tictactoe-aspnet-server:latest
+          docker run -d --name server-smoketest -e Jwt__Key=ci-smoke-test-signing-key-0123456789 tictactoe-aspnet-server:latest
           bash .github/scripts/wait-for-healthy.sh server-smoketest
           docker stop server-smoketest && docker rm server-smoketest
 

@@ -19,6 +19,9 @@ RUN dotnet tool install --global dotnet-ef --version 8.0.11
 
 ENV PATH="${PATH}:/home/developer/.dotnet/tools"
 
+# Ключ нужен только для того, чтобы приложение прошло проверку конфигурации при сборке бандла
+ENV Jwt__Key=migrations-bundle-signing-key-01234567
+
 # Стадия сборки efbundle
 FROM setup AS publish
 

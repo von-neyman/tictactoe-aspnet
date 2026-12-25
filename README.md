@@ -86,16 +86,27 @@ docker compose up
 - Ходы передаются по очереди
 - Незавершённые игры сохраняются и доступны для продолжения
 
+### История игр
+
+- Кнопка «История игр» в главном меню
+- Показывает завершённые партии: победы, поражения и ничьи
+
+### Таблица лидеров
+
+- Кнопка «Лидеры» в главном меню
+- Первые десять игроков, отсортированные по отношению побед к сумме поражений и ничьих
+
 ## Архитектура проекта
 
 Многослойная архитектура: Domain, Datasource, Web, DI.
 
 | Слой | Назначение |
 |------|------------|
-| Domain | Бизнес-логика: модели Game, GameField, User, SignUpRequest; интерфейсы IGameService, IUserService, IAuthService |
+| Domain | Бизнес-логика: модели Game, GameField, User, SignUpRequest, JwtRequest, JwtResponse, LeaderboardEntry; интерфейсы IGameService, IUserService, IAuthService |
+| Security | Выпуск и проверка JWT-токенов: JwtProvider, настройки JwtOptions и их регистрация |
 | Datasource | Хранение игр и пользователей в PostgreSQL через EF Core, репозитории, мапперы, реализация сервисов |
-| Web | REST API контроллеры (Game, Auth, User), DTO для обмена с клиентом, мапперы, UserAuthenticator |
-| DI | Конфигурация зависимостей (GameDbContext, Scoped-сервисы) |
+| Web | REST API контроллеры (Game, Auth, User), DTO для обмена с клиентом, мапперы, Bearer-аутентификация |
+| DI | Конфигурация зависимостей (GameDbContext, сервисы, JwtProvider как singleton) |
 
 Клиент — отдельный проект `TicTacToe.Client` на Blazor WebAssembly. Общается с сервером через HTTP, дублирует DTO-модели (ограничение ТЗ).
 
@@ -104,6 +115,7 @@ docker compose up
 - C#, .NET 8
 - ASP.NET Core Web API
 - Blazor WebAssembly
+- JWT
 - Алгоритм Минимакс
 - PostgreSQL
 - Entity Framework Core

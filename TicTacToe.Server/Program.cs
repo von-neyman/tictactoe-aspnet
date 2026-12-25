@@ -14,8 +14,6 @@ public class Program
         var builder = WebApplication.CreateBuilder(args);
 
         builder.Services.AddControllers();
-        builder.Services.AddEndpointsApiExplorer();
-        builder.Services.AddSwaggerGen();
         builder.Services.AddHealthChecks();
 
         builder.Logging.AddFileLogging(builder.Configuration, builder.Environment);

@@ -9,6 +9,7 @@
 - Установлен .NET SDK 8.0 или выше.
 - PostgreSQL установлен и база данных `tictactoe` создана.
 - Пароль от PostgreSQL сохранён в User Secrets.
+- Ключ подписи JWT сохранён в User Secrets (`Jwt:Key`).
 
 ## Запуск сервера и клиента
 

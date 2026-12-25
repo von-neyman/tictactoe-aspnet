@@ -8,15 +8,33 @@
 
 `http://localhost:5114`
 
-(Порт может отличаться при запуске через терминал — смотри консоль сервера).
+(Порт может отличаться при запуске через терминал — смотри консоль сервера.)
 
 ## Аутентификация
 
-Все endpoints, кроме регистрации и логина, требуют заголовок `Authorization` с Basic Auth:
+Все endpoints, кроме регистрации, входа и продления access-токена, требуют заголовок `Authorization` с access-токеном:
 
-`Authorization: Basic base64(login:password)`
+```text
+Authorization: Bearer <accessToken>
+```
 
-Пример: для `login=testuser`, `password=testpass` строка `base64("testuser:testpass")` = `dGVzdHVzZXI6dGVzdHBhc3M=`.
+Токены выдаёт вход (`POST /auth/login`): в ответе приходят `accessToken`, `refreshToken` и поле `type` со значением `Bearer`.
+
+- **Access-токен** живёт 15 минут и предъявляется в каждом запросе.
+- **Refresh-токен** живёт 6 часов и используется только для продления.
+
+Когда access-токен истёк, его продлевают по refresh-токену через `POST /auth/access-token`. Этот endpoint доступен без авторизации, потому что предъявить на нём нечего: access-токен уже недействителен. Если продлить не удалось, значит истёк и refresh — нужно войти заново.
+
+Когда до истечения refresh-токена осталось меньше часа, его можно продлить через `POST /auth/refresh-token`. Этот endpoint требует авторизации: он выдаёт новую пару токенов пользователю, который уже подтвердил свою личность действующим access-токеном.
+
+Внутри токена лежат утверждения (claims):
+
+- `sub` — UUID пользователя;
+- `token_type` — назначение токена: `access` или `refresh`;
+- `exp` — момент истечения;
+- `iss`, `aud` — издатель и аудитория.
+
+Refresh-токен нельзя предъявить вместо access-токена: назначение проверяется при валидации, и такой запрос получит `401`.
 
 ## Регистрация
 
@@ -53,26 +71,115 @@ curl -X POST http://localhost:5114/auth/signup -H "Content-Type: application/jso
 }
 ```
 
-## Логин
+## Вход
 
 **POST** `/auth/login`
 
-Проверяет учётные данные из заголовка `Authorization` и возвращает UUID пользователя.
+Проверяет логин и пароль из тела запроса и возвращает пару токенов.
 
-Заголовок: `Authorization: Basic base64(login:password)`.
+**Тело запроса:**
 
-Ответ: `200 OK` с UUID или `401 Unauthorized`.
+```json
+{
+  "login": "testuser",
+  "password": "testpass"
+}
+```
+
+Ответ: `200 OK` с парой токенов или `401 Unauthorized`, если логин не найден или пароль неверен.
 
 Пример:
 
 ```bash
-curl -X POST http://localhost:5114/auth/login -H "Authorization: Basic dGVzdHVzZXI6dGVzdHBhc3M="
+curl -X POST http://localhost:5114/auth/login -H "Content-Type: application/json" -d "{\"login\":\"testuser\",\"password\":\"testpass\"}"
 ```
 
 Ответ:
 
 ```json
-{ "id": "d18f76f0-d1d1-4eb7-8437-00f7629dafa7" }
+{
+  "type": "Bearer",
+  "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJkMThmNzZmMC1kMWQxLTRlYjctODQzNy0wMGY3NjI5ZGFmYTciLCJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzk4MjE1OTA3LCJpc3MiOiJ0aWN0YWN0b2Utc2VydmVyIiwiYXVkIjoidGljdGFjdG9lLWNsaWVudCJ9.XnqIMTVeUZmm0KCu1xy9Mqr1BSZQgOR0Nyz0A9XkPQQ",
+  "refreshToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJkMThmNzZmMC1kMWQxLTRlYjctODQzNy0wMGY3NjI5ZGFmYTciLCJ0b2tlbl90eXBlIjoicmVmcmVzaCIsImV4cCI6MTc5ODIzNjYwNywiaXNzIjoidGljdGFjdG9lLXNlcnZlciIsImF1ZCI6InRpY3RhY3RvZS1jbGllbnQifQ.Jw5yAwxVpoMxoOyFmFU4EEMcHFPrroiz2WRUs-dVQ-g"
+}
+```
+
+## Продление access-токена
+
+**POST** `/auth/access-token`
+
+Доступен без авторизации. Принимает refresh-токен и возвращает новый access-токен; refresh-токен остаётся прежним.
+
+**Тело запроса:**
+
+```json
+{
+  "refreshToken": "eyJhbGciOiJIUzI1NiIs..."
+}
+```
+
+Ответ: `200 OK` с новой парой (в поле `refreshToken` — тот же самый токен) или `401 Unauthorized`, если refresh-токен недействителен или истёк.
+
+Пример:
+
+```bash
+curl -X POST http://localhost:5114/auth/access-token -H "Content-Type: application/json" -d "{\"refreshToken\":\"eyJhbGciOiJIUzI1NiIs...\"}"
+```
+
+Ошибки:
+
+```json
+{ "message": "Токен обновления не передан." }
+{ "message": "Недействительный токен обновления." }
+```
+
+## Продление refresh-токена
+
+**POST** `/auth/refresh-token`
+
+Требует авторизации: в заголовке — действующий access-токен, в теле — действующий refresh-токен. Возвращает новую пару токенов.
+
+**Заголовок:** `Authorization: Bearer <accessToken>`
+
+**Тело запроса:**
+
+```json
+{
+  "refreshToken": "eyJhbGciOiJIUzI1NiIs..."
+}
+```
+
+Ответ: `200 OK` с новой парой или `401 Unauthorized`, если refresh-токен недействителен, истёк или принадлежит другому пользователю.
+
+Пример:
+
+```bash
+curl -X POST http://localhost:5114/auth/refresh-token -H "Content-Type: application/json" -H "Authorization: Bearer <accessToken>" -d "{\"refreshToken\":\"eyJhbGciOiJIUzI1NiIs...\"}"
+```
+
+## Текущий пользователь
+
+**GET** `/user/me`
+
+Возвращает сведения о владельце access-токена.
+
+**Заголовок:** `Authorization: Bearer <accessToken>`
+
+Ответ: `200 OK` с `UserDto` или `404 Not Found`, если пользователя уже нет в базе.
+
+Пример:
+
+```bash
+curl -X GET http://localhost:5114/user/me -H "Authorization: Bearer <accessToken>"
+```
+
+Ответ:
+
+```json
+{
+  "id": "d18f76f0-d1d1-4eb7-8437-00f7629dafa7",
+  "login": "testuser"
+}
 ```
 
 ## Создание игры
@@ -97,7 +204,7 @@ curl -X POST http://localhost:5114/auth/login -H "Authorization: Basic dGVzdHVzZ
 ### Пример: игра с компьютером
 
 ```bash
-curl -X POST http://localhost:5114/game/new -H "Content-Type: application/json" -H "Authorization: Basic dGVzdHVzZXI6dGVzdHBhc3M=" -d "{\"playerSymbol\":1,\"difficulty\":9}"
+curl -X POST http://localhost:5114/game/new -H "Content-Type: application/json" -H "Authorization: Bearer <accessToken>" -d "{\"playerSymbol\":1,\"difficulty\":9}"
 ```
 
 Ответ:
@@ -128,13 +235,13 @@ curl -X POST http://localhost:5114/game/new -H "Content-Type: application/json" 
 Можно явно передать `difficulty: null`:
 
 ```bash
-curl -X POST http://localhost:5114/game/new -H "Content-Type: application/json" -H "Authorization: Basic dGVzdHVzZXI6dGVzdHBhc3M=" -d "{\"playerSymbol\":1,\"difficulty\":null}"
+curl -X POST http://localhost:5114/game/new -H "Content-Type: application/json" -H "Authorization: Bearer <accessToken>" -d "{\"playerSymbol\":1,\"difficulty\":null}"
 ```
 
 Или вообще не передавать `difficulty` — результат будет тот же:
 
 ```bash
-curl -X POST http://localhost:5114/game/new -H "Content-Type: application/json" -H "Authorization: Basic dGVzdHVzZXI6dGVzdHBhc3M=" -d "{\"playerSymbol\":1}"
+curl -X POST http://localhost:5114/game/new -H "Content-Type: application/json" -H "Authorization: Bearer <accessToken>" -d "{\"playerSymbol\":1}"
 ```
 
 Ответ:
@@ -181,7 +288,7 @@ curl -X POST http://localhost:5114/game/new -H "Content-Type: application/json" 
 Пример:
 
 ```bash
-curl -X POST http://localhost:5114/game/join -H "Content-Type: application/json" -H "Authorization: Basic cGxheWVyMjpwYXNzMg==" -d "{\"gameId\":\"03d0c6a5-e631-488d-b4b8-7ec2cba330ab\"}"
+curl -X POST http://localhost:5114/game/join -H "Content-Type: application/json" -H "Authorization: Bearer <accessToken>" -d "{\"gameId\":\"03d0c6a5-e631-488d-b4b8-7ec2cba330ab\"}"
 ```
 
 ## Список доступных игр
@@ -195,7 +302,7 @@ curl -X POST http://localhost:5114/game/join -H "Content-Type: application/json"
 Пример:
 
 ```bash
-curl -X GET http://localhost:5114/game/available -H "Authorization: Basic dGVzdHVzZXI6dGVzdHBhc3M="
+curl -X GET http://localhost:5114/game/available -H "Authorization: Bearer <accessToken>"
 ```
 
 Ответ:
@@ -222,7 +329,108 @@ curl -X GET http://localhost:5114/game/available -H "Authorization: Basic dGVzdH
 Пример:
 
 ```bash
-curl -X GET http://localhost:5114/game/my -H "Authorization: Basic dGVzdHVzZXI6dGVzdHBhc3M="
+curl -X GET http://localhost:5114/game/my -H "Authorization: Bearer <accessToken>"
+```
+
+## История игр
+
+**GET** `/game/history`
+
+Возвращает завершённые игры текущего пользователя: и победы, и поражения, и ничьи. Партии, где пользователь играл против компьютера, тоже попадают в историю.
+
+Сортировка — по дате создания, свежие сверху.
+
+Ответ: `200 OK` с массивом `GameDto`.
+
+Пример:
+
+```bash
+curl -X GET http://localhost:5114/game/history -H "Authorization: Bearer <accessToken>"
+```
+
+Ответ:
+
+```json
+[
+  {
+    "id": "8d1d3feb-370c-4625-aedc-8dfa24a25de4",
+    "creatorId": "34ff12ea-b635-44a3-aada-d132805d3f1b",
+    "field": { "cells": [[0,0,1],[0,0,0],[0,0,0]] },
+    "playerXType": 2,
+    "playerXId": null,
+    "playerXLogin": null,
+    "playerOType": 1,
+    "playerOId": "34ff12ea-b635-44a3-aada-d132805d3f1b",
+    "playerOLogin": "tester1",
+    "difficulty": 0,
+    "state": 3,
+    "currentTurnPlayerId": "34ff12ea-b635-44a3-aada-d132805d3f1b",
+    "winnerPlayerId": "34ff12ea-b635-44a3-aada-d132805d3f1b",
+    "createdAt": "2026-12-24T16:07:25.203862Z",
+    "lastMoveAt": "2026-12-24T16:07:25.205675Z",
+    "moveCount": 1
+  }
+]
+```
+
+## Таблица лидеров
+
+**GET** `/game/leaderboard?count=N`
+
+Возвращает первых N игроков, отсортированных по отношению побед к сумме поражений и ничьих.
+
+`count` обязателен и должен быть целым числом от 1 до 100.
+
+Как считается отношение: победы, делённые на сумму поражений и ничьих. Если поражений и ничьих нет, отношение не определено — в ответе в поле `winRatio` приходит `null`. Такие игроки (ни разу не проигравшие и не игравшие вничью) стоят в таблице первыми, а между собой сортируются по числу побед.
+
+Игроки без единой завершённой партии в таблицу не попадают.
+
+Порядок сортировки: сначала игроки с неопределённым отношением (по убыванию побед), затем остальные по убыванию отношения, при равенстве — по убыванию побед, при равенстве и этого — по идентификатору.
+
+Ответ: `200 OK` с массивом `LeaderboardEntryDto`.
+
+Пример:
+
+```bash
+curl -X GET "http://localhost:5114/game/leaderboard?count=10" -H "Authorization: Bearer <accessToken>"
+```
+
+Ответ:
+
+```json
+[
+  {
+    "userId": "94e60c53-ac88-46de-9852-9a98dd8290f4",
+    "login": "winner2",
+    "winRatio": null,
+    "wins": 1,
+    "losses": 0,
+    "draws": 0
+  },
+  {
+    "userId": "34ff12ea-b635-44a3-aada-d132805d3f1b",
+    "login": "tester1",
+    "winRatio": 1,
+    "wins": 1,
+    "losses": 0,
+    "draws": 1
+  },
+  {
+    "userId": "128801c2-6dfc-4ee0-ab9b-aaebf2979b03",
+    "login": "player1",
+    "winRatio": 0.5714285714285714,
+    "wins": 4,
+    "losses": 4,
+    "draws": 3
+  }
+]
+```
+
+Ошибки:
+
+```json
+{ "message": "Количество игроков не передано." }
+{ "message": "Количество игроков должно быть от 1 до 100." }
 ```
 
 ## Ход игрока
@@ -262,7 +470,7 @@ curl -X GET http://localhost:5114/game/my -H "Authorization: Basic dGVzdHVzZXI6d
 Пример:
 
 ```bash
-curl -X POST http://localhost:5114/game/925e64eb-c61d-46a1-97f4-87c8682df85f/move -H "Content-Type: application/json" -H "Authorization: Basic dGVzdHVzZXI6dGVzdHBhc3M=" -d "{\"cells\":[[1,0,0],[0,0,0],[0,0,0]]}"
+curl -X POST http://localhost:5114/game/925e64eb-c61d-46a1-97f4-87c8682df85f/move -H "Content-Type: application/json" -H "Authorization: Bearer <accessToken>" -d "{\"cells\":[[1,0,0],[0,0,0],[0,0,0]]}"
 ```
 
 ## Получение игры
@@ -278,7 +486,7 @@ curl -X POST http://localhost:5114/game/925e64eb-c61d-46a1-97f4-87c8682df85f/mov
 Пример:
 
 ```bash
-curl -X GET http://localhost:5114/game/925e64eb-c61d-46a1-97f4-87c8682df85f -H "Authorization: Basic dGVzdHVzZXI6dGVzdHBhc3M="
+curl -X GET http://localhost:5114/game/925e64eb-c61d-46a1-97f4-87c8682df85f -H "Authorization: Bearer <accessToken>"
 ```
 
 ## Получение информации о пользователе
@@ -294,7 +502,7 @@ curl -X GET http://localhost:5114/game/925e64eb-c61d-46a1-97f4-87c8682df85f -H "
 Пример:
 
 ```bash
-curl -X GET http://localhost:5114/user/d18f76f0-d1d1-4eb7-8437-00f7629dafa7 -H "Authorization: Basic dGVzdHVzZXI6dGVzdHBhc3M="
+curl -X GET http://localhost:5114/user/d18f76f0-d1d1-4eb7-8437-00f7629dafa7 -H "Authorization: Bearer <accessToken>"
 ```
 
 Ответ:
@@ -311,8 +519,8 @@ curl -X GET http://localhost:5114/user/d18f76f0-d1d1-4eb7-8437-00f7629dafa7 -H "
 | Код | Описание |
 |-----|----------|
 | 200 | Успех |
-| 400 | Некорректный запрос: неверное тело, некорректное поле, некорректный ход, занятый логин, не удалось присоединиться |
-| 401 | Не авторизован (нет заголовка `Authorization` или неверные данные) |
+| 400 | Некорректный запрос: неверное тело, некорректное поле, некорректный ход, занятый логин, не удалось присоединиться, недопустимое количество игроков |
+| 401 | Не авторизован (нет заголовка `Authorization`, токен недействителен или истёк) либо неверный логин и пароль, либо недействительный токен обновления |
 | 404 | Не найдено: игра или пользователь (`{"message":"Игра не найдена."}` / `{"message":"Пользователь не найден."}`) |
 | 500 | Внутренняя ошибка сервера |
 
@@ -334,7 +542,7 @@ curl -X GET http://localhost:5114/user/d18f76f0-d1d1-4eb7-8437-00f7629dafa7 -H "
 }
 ```
 
-Единственное исключение из формата — `401` от механизма аутентификации: он формируется фреймворком до контроллера, тело ответа пустое.
+Единственное исключение из формата — `401` от механизма аутентификации: он формируется фреймворком до контроллера, тело ответа пустое. Такой `401` приходит, когда токен не передан, недействителен или истёк. `401` от самих контроллеров (неверный логин или пароль, недействительный токен обновления) приходит с телом в общем формате.
 
 ## Перечисления (enum)
 

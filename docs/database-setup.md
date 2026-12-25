@@ -52,6 +52,25 @@ dotnet user-secrets list --project TicTacToe.Server
 
 User Secrets работают только в среде Development. В Docker и продакшене пароль передаётся через переменные окружения.
 
+## Ключ подписи JWT
+
+Ключ, которым подписываются токены, хранится там же, в пользовательских секретах, и в репозиторий не попадает. Он должен быть не короче 32 символов: более короткий сервер отвергнет при старте.
+
+Сгенерировать случайный ключ:
+
+```bash
+openssl rand -base64 32
+```
+
+Сохранить его:
+
+```bash
+dotnet user-secrets set "Jwt:Key" "<полученная строка>" --project TicTacToe.Server
+dotnet user-secrets list --project TicTacToe.Server
+```
+
+Без ключа сервер не запустится и напишет об этом прямо при старте.
+
 ## Сборка строки подключения в коде
 
 В `TicTacToe.Server/DI/Configuration.cs` строка подключения собирается так:

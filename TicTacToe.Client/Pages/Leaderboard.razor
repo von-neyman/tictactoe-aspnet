@@ -1,0 +1,66 @@
+﻿@page "/leaderboard"
+@using TicTacToe.Client.Service
+@using TicTacToe.Client.Model
+@using TicTacToe.Client.Components
+@inject GameClient gameClient
+@inject AuthService authService
+@inject NavigationManager navigation
+
+<div class="page">
+    <ScoreBoard />
+    <h1 class="title">Таблица лидеров</h1>
+    @if (entries == null)
+    {
+        <div class="setup-label">Загрузка...</div>
+    }
+    else if (entries.Count == 0)
+    {
+        <div class="setup-label">Пока нет завершённых игр.</div>
+    }
+    else
+    {
+        <div class="games-list">
+            @for (int i = 0; i < entries.Count; i++)
+            {
+                var entry = entries[i];
+                <div class="game-item">
+                    <span>@(i + 1). @entry.Login</span>
+                    <span>@FormatRatio(entry.WinRatio)</span>
+                    <span>Побед: @entry.Wins, поражений: @entry.Losses, ничьих: @entry.Draws</span>
+                </div>
+            }
+        </div>
+    }
+    <button class="btn-start" @onclick="BackToMenu">Вернуться</button>
+</div>
+
+@code {
+    /// <summary>Сколько игроков запрашивается у сервера.</summary>
+    private const int TopCount = 10;
+
+    /// <summary>Список лучших игроков (null — данные ещё загружаются).</summary>
+    private List<LeaderboardEntryDto>? entries;
+
+    /// <summary>Загружает таблицу лидеров после проверки аутентификации.</summary>
+    protected override async Task OnInitializedAsync()
+    {
+        if (!authService.IsAuthenticated)
+        {
+            navigation.NavigateTo("/login");
+            return;
+        }
+
+        entries = await gameClient.GetLeaderboardAsync(TopCount);
+    }
+
+    /// <summary>Форматирует отношение побед для показа.</summary>
+    /// <param name="ratio">Отношение побед либо null, если оно не определено.</param>
+    /// <returns>Число с округлением до двух знаков или прочерк для неопределённого отношения.</returns>
+    private static string FormatRatio(double? ratio)
+    {
+        return ratio.HasValue ? ratio.Value.ToString("0.##") : "—";
+    }
+
+    /// <summary>Возвращает пользователя в главное меню.</summary>
+    private void BackToMenu() => navigation.NavigateTo("/");
+}

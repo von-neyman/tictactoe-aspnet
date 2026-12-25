@@ -1,11 +1,10 @@
-﻿@page "/game/my"
+﻿@page "/play/my"
 @using TicTacToe.Client.Service
 @using TicTacToe.Client.Model
 @using TicTacToe.Client.Enum
 @using TicTacToe.Client.Components
 @inject GameClient gameClient
 @inject AuthService authService
-@inject ScoreService scoreService
 @inject NavigationManager navigation
 
 <div class="page">
@@ -54,7 +53,7 @@
 
     /// <summary>Открывает выбранную игру.</summary>
     /// <param name="gameId">Идентификатор игры.</param>
-    private void OpenGame(Guid gameId) => navigation.NavigateTo($"/game/{gameId}");
+    private void OpenGame(Guid gameId) => navigation.NavigateTo($"/play/{gameId}");
 
     /// <summary>Возвращает пользователя в главное меню.</summary>
     private void BackToMenu() => navigation.NavigateTo("/");

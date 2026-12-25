@@ -12,20 +12,15 @@ public class GameClient
     /// <summary>HTTP-клиент для запросов к серверу.</summary>
     private readonly HttpClient http;
 
-    /// <summary>Сервис учётных данных текущего пользователя.</summary>
-    private readonly AuthService authService;
-
     /// <summary>Логгер клиента.</summary>
     private readonly ILogger<GameClient> logger;
 
     /// <summary>Принимает зависимости через конструктор.</summary>
     /// <param name="http">HTTP-клиент.</param>
-    /// <param name="authService">Сервис учётных данных.</param>
     /// <param name="logger">Логгер.</param>
-    public GameClient(HttpClient http, AuthService authService, ILogger<GameClient> logger)
+    public GameClient(HttpClient http, ILogger<GameClient> logger)
     {
         this.http = http;
-        this.authService = authService;
         this.logger = logger;
     }
 
@@ -69,6 +64,25 @@ public class GameClient
         return await ReadAsync<List<GameDto>>(response) ?? new List<GameDto>();
     }
 
+    /// <summary>Возвращает список завершённых игр пользователя.</summary>
+    /// <returns>Список игр или пустой список.</returns>
+    public async Task<List<GameDto>> GetHistoryAsync()
+    {
+        var response = await SendAsync(HttpMethod.Get, "game/history");
+        if (response == null || !response.IsSuccessStatusCode) return new List<GameDto>();
+        return await ReadAsync<List<GameDto>>(response) ?? new List<GameDto>();
+    }
+
+    /// <summary>Возвращает таблицу лидеров.</summary>
+    /// <param name="count">Количество игроков в таблице.</param>
+    /// <returns>Список лучших игроков или пустой список.</returns>
+    public async Task<List<LeaderboardEntryDto>> GetLeaderboardAsync(int count)
+    {
+        var response = await SendAsync(HttpMethod.Get, $"game/leaderboard?count={count}");
+        if (response == null || !response.IsSuccessStatusCode) return new List<LeaderboardEntryDto>();
+        return await ReadAsync<List<LeaderboardEntryDto>>(response) ?? new List<LeaderboardEntryDto>();
+    }
+
     /// <summary>Делает ход в игре.</summary>
     /// <param name="gameId">Идентификатор игры.</param>
     /// <param name="field">Поле после хода.</param>
@@ -89,18 +103,17 @@ public class GameClient
         return await ReadAsync<GameDto>(response);
     }
 
-    /// <summary>Отправляет HTTP-запрос с заголовком Authorization.</summary>
+    /// <summary>Отправляет HTTP-запрос к серверу.</summary>
     /// <param name="method">HTTP-метод.</param>
     /// <param name="url">Относительный адрес запроса.</param>
     /// <param name="body">Тело запроса (может отсутствовать).</param>
     /// <returns>Ответ сервера или null, если запрос не удалось отправить.</returns>
+    /// <remarks>Заголовок Authorization подставляет AuthHeaderHandler, зарегистрированный в цепочке этого клиента.</remarks>
     private async Task<HttpResponseMessage?> SendAsync(HttpMethod method, string url, object? body = null)
     {
         try
         {
             var request = new HttpRequestMessage(method, url);
-            var authHeader = authService.GetAuthorizationHeader();
-            if (!string.IsNullOrEmpty(authHeader)) request.Headers.Add("Authorization", authHeader);
 
             if (body != null) request.Content = JsonContent.Create(body);
 

@@ -1,0 +1,84 @@
+﻿@page "/history"
+@using TicTacToe.Client.Service
+@using TicTacToe.Client.Model
+@using TicTacToe.Client.Enum
+@using TicTacToe.Client.Components
+@inject GameClient gameClient
+@inject AuthService authService
+@inject NavigationManager navigation
+
+<div class="page">
+    <ScoreBoard />
+    <h1 class="title">История игр</h1>
+    @if (games == null)
+    {
+        <div class="setup-label">Загрузка...</div>
+    }
+    else if (games.Count == 0)
+    {
+        <div class="setup-label">Завершённых игр пока нет.</div>
+    }
+    else
+    {
+        <div class="games-list">
+            @foreach (var game in games)
+            {
+                <div class="game-item">
+                    <span>@GetResult(game)</span>
+                    <span>Противник: @GetOpponentName(game)</span>
+                    <span class="game-date">@game.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</span>
+                </div>
+            }
+        </div>
+    }
+    <button class="btn-start" @onclick="BackToMenu">Вернуться</button>
+</div>
+
+@code {
+    /// <summary>Список завершённых игр (null — данные ещё загружаются).</summary>
+    private List<GameDto>? games;
+
+    /// <summary>Загружает историю игр после проверки аутентификации.</summary>
+    protected override async Task OnInitializedAsync()
+    {
+        if (!authService.IsAuthenticated)
+        {
+            navigation.NavigateTo("/login");
+            return;
+        }
+
+        games = await gameClient.GetHistoryAsync();
+    }
+
+    /// <summary>Возвращает исход партии для текущего пользователя.</summary>
+    /// <param name="game">Завершённая игра.</param>
+    /// <returns>Текст исхода: победа, поражение или ничья.</returns>
+    private string GetResult(GameDto game)
+    {
+        if (game.State == GameState.Draw) return "Ничья";
+
+        return game.WinnerPlayerId == authService.UserId ? "Победа" : "Поражение";
+    }
+
+    /// <summary>Возвращает имя противника текущего пользователя.</summary>
+    /// <param name="game">Завершённая игра.</param>
+    /// <returns>Логин противника, имя компьютера или прочерк.</returns>
+    private string GetOpponentName(GameDto game)
+    {
+        var mySymbol = game.PlayerXId == authService.UserId ? CellState.X : CellState.O;
+        var opponentSymbol = mySymbol == CellState.X ? CellState.O : CellState.X;
+
+        var type = opponentSymbol == CellState.X ? game.PlayerXType : game.PlayerOType;
+        var login = opponentSymbol == CellState.X ? game.PlayerXLogin : game.PlayerOLogin;
+
+        return type switch
+        {
+            PlayerType.Human => login ?? "Игрок",
+            PlayerType.Computer => "Вертер",
+            _ => "—"
+        };
+    }
+
+    /// <summary>Возвращает пользователя в главное меню.</summary>
+    private void BackToMenu() => navigation.NavigateTo("/");
+}

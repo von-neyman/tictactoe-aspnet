@@ -1,11 +1,10 @@
-﻿@page "/game/join"
+﻿@page "/play/join"
 @using TicTacToe.Client.Service
 @using TicTacToe.Client.Model
 @using TicTacToe.Client.Enum
 @using TicTacToe.Client.Components
 @inject GameClient gameClient
 @inject AuthService authService
-@inject ScoreService scoreService
 @inject NavigationManager navigation
 
 <div class="page">
@@ -60,7 +59,7 @@
         var game = await gameClient.GetGameAsync(gameId);
         if (game == null) return;
 
-        navigation.NavigateTo($"/game/{game.Id}");
+        navigation.NavigateTo($"/play/{game.Id}");
     }
 
     /// <summary>Возвращает пользователя в главное меню.</summary>

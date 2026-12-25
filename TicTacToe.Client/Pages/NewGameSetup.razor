@@ -1,11 +1,10 @@
-﻿@page "/game/computer/new"
-@page "/game/human/new"
+﻿@page "/play/computer/new"
+@page "/play/human/new"
 @using TicTacToe.Client.Service
 @using TicTacToe.Client.Components
 @using TicTacToe.Client.Enum
 @inject GameClient gameClient
 @inject AuthService authService
-@inject ScoreService scoreService
 @inject NavigationManager navigation
 
 <div class="page">
@@ -70,7 +69,7 @@
             navigation.NavigateTo("/login");
             return;
         }
-        isComputerGame = navigation.Uri.Contains("/game/computer/new");
+        isComputerGame = navigation.Uri.Contains("/play/computer/new");
     }
 
     /// <summary>Создаёт игру на сервере и открывает её; для игры с человеком сложность не передаётся.</summary>
@@ -78,7 +77,7 @@
     {
         var game = await gameClient.CreateGameAsync(playerSymbol, isComputerGame ? difficulty : null);
         if (game == null) return;
-        navigation.NavigateTo($"/game/{game.Id}");
+        navigation.NavigateTo($"/play/{game.Id}");
     }
 
     /// <summary>Возвращает пользователя в главное меню.</summary>

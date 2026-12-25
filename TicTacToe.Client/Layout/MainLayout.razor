@@ -1,4 +1,30 @@
 ﻿@* Общий макет: единственное содержимое — разметка страницы, без навигации и подвала. *@
 @inherits LayoutComponentBase
+@using TicTacToe.Client.Service
+@inject AuthService authService
+@inject NavigationManager navigation
+@implements IDisposable
 
 @Body
+
+@code {
+    /// <summary>Подписывается на событие истечения сессии.</summary>
+    protected override void OnInitialized()
+    {
+        authService.SessionExpired += OnSessionExpired;
+    }
+
+    /// <summary>Уводит пользователя на экран входа, когда сессия истекла.</summary>
+    /// <param name="sender">Источник события.</param>
+    /// <param name="e">Аргументы события.</param>
+    private void OnSessionExpired(object? sender, EventArgs e)
+    {
+        navigation.NavigateTo("/login");
+    }
+
+    /// <summary>Отписывается от события при уничтожении макета.</summary>
+    public void Dispose()
+    {
+        authService.SessionExpired -= OnSessionExpired;
+    }
+}

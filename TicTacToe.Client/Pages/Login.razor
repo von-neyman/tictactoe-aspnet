@@ -38,35 +38,33 @@
     /// <summary>Выполняет вход и переходит на главную при успехе.</summary>
     private async Task LoginAsync()
     {
-        if (string.IsNullOrWhiteSpace(login) || string.IsNullOrWhiteSpace(password))
-        {
-            errorMessage = "Введите логин и пароль.";
-            return;
-        }
+        if (!CheckInput()) return;
 
         isLoading = true;
         errorMessage = "";
 
-        var userId = await authClient.LoginAsync(login, password);
-        if (userId == null)
+        var tokens = await authClient.LoginAsync(login, password);
+        if (tokens == null)
         {
-            errorMessage = "Неверный логин или пароль.";
-            isLoading = false;
+            Fail("Неверный логин или пароль.");
             return;
         }
 
-        authService.SetCredentials(login, password, userId.Value);
+        var user = await authClient.GetCurrentUserAsync(tokens.AccessToken);
+        if (user == null)
+        {
+            Fail("Не удалось получить сведения о пользователе.");
+            return;
+        }
+
+        await authService.SetSessionAsync(tokens, user.Login, user.Id);
         navigation.NavigateTo("/");
     }
 
     /// <summary>Регистрирует пользователя и сразу выполняет вход.</summary>
     private async Task SignUpAsync()
     {
-        if (string.IsNullOrWhiteSpace(login) || string.IsNullOrWhiteSpace(password))
-        {
-            errorMessage = "Введите логин и пароль.";
-            return;
-        }
+        if (!CheckInput()) return;
 
         isLoading = true;
         errorMessage = "";
@@ -74,20 +72,28 @@
         var success = await authClient.SignUpAsync(login, password);
         if (!success)
         {
-            errorMessage = "Не удалось зарегистрироваться. Возможно, логин уже занят.";
-            isLoading = false;
+            Fail("Не удалось зарегистрироваться. Возможно, логин уже занят.");
             return;
         }
 
-        var userId = await authClient.LoginAsync(login, password);
-        if (userId == null)
-        {
-            errorMessage = "Регистрация прошла, но войти не удалось.";
-            isLoading = false;
-            return;
-        }
+        await LoginAsync();
+    }
 
-        authService.SetCredentials(login, password, userId.Value);
-        navigation.NavigateTo("/");
+    /// <summary>Проверяет, что логин и пароль введены.</summary>
+    /// <returns>true, если оба поля заполнены; иначе показывает сообщение и возвращает false.</returns>
+    private bool CheckInput()
+    {
+        if (!string.IsNullOrWhiteSpace(login) && !string.IsNullOrWhiteSpace(password)) return true;
+
+        errorMessage = "Введите логин и пароль.";
+        return false;
+    }
+
+    /// <summary>Показывает сообщение об ошибке и разблокирует кнопки.</summary>
+    /// <param name="message">Текст ошибки.</param>
+    private void Fail(string message)
+    {
+        errorMessage = message;
+        isLoading = false;
     }
 }

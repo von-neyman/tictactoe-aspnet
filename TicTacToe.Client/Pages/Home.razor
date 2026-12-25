@@ -13,7 +13,9 @@
         <button class="btn-start" @onclick="CreateGame">Создать игру</button>
         <button class="btn-start" @onclick="JoinGame">Присоединиться</button>
         <button class="btn-start" @onclick="LoadGame">Загрузить</button>
-        <button class="btn-start" @onclick="Logout">Выйти</button>
+        <button class="btn-start" @onclick="OpenHistory">История игр</button>
+        <button class="btn-start" @onclick="OpenLeaderboard">Лидеры</button>
+        <button class="btn-start" @onclick="LogoutAsync">Выйти</button>
     </div>
 </div>
 
@@ -28,21 +30,27 @@
     }
 
     /// <summary>Открывает экран настройки игры с компьютером.</summary>
-    private void PlayWithComputer() => navigation.NavigateTo("/game/computer/new");
+    private void PlayWithComputer() => navigation.NavigateTo("/play/computer/new");
 
     /// <summary>Открывает экран настройки игры с другим человеком.</summary>
-    private void CreateGame() => navigation.NavigateTo("/game/human/new");
+    private void CreateGame() => navigation.NavigateTo("/play/human/new");
 
     /// <summary>Открывает список игр, к которым можно присоединиться.</summary>
-    private void JoinGame() => navigation.NavigateTo("/game/join");
+    private void JoinGame() => navigation.NavigateTo("/play/join");
 
     /// <summary>Открывает список незавершённых игр текущего пользователя.</summary>
-    private void LoadGame() => navigation.NavigateTo("/game/my");
+    private void LoadGame() => navigation.NavigateTo("/play/my");
 
-    /// <summary>Сбрасывает учётные данные и статистику сессии, возвращает на экран входа.</summary>
-    private void Logout()
+    /// <summary>Открывает историю завершённых игр.</summary>
+    private void OpenHistory() => navigation.NavigateTo("/history");
+
+    /// <summary>Открывает таблицу лидеров.</summary>
+    private void OpenLeaderboard() => navigation.NavigateTo("/leaderboard");
+
+    /// <summary>Сбрасывает сессию и статистику, возвращает на экран входа.</summary>
+    private async Task LogoutAsync()
     {
-        authService.Clear();
+        await authService.ClearAsync();
         scoreService.Reset();
         navigation.NavigateTo("/login");
     }

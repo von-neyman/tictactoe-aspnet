@@ -42,22 +42,19 @@ public class AuthClient
         }
     }
 
-    /// <summary>Авторизует пользователя и возвращает UUID.</summary>
+    /// <summary>Авторизует пользователя и возвращает пару токенов.</summary>
     /// <param name="login">Логин.</param>
     /// <param name="password">Пароль.</param>
-    /// <returns>UUID пользователя или null, если авторизация не удалась.</returns>
-    public async Task<Guid?> LoginAsync(string login, string password)
+    /// <returns>Пара токенов либо null, если авторизация не удалась.</returns>
+    public async Task<JwtResponse?> LoginAsync(string login, string password)
     {
         try
         {
-            var request = new HttpRequestMessage(HttpMethod.Post, "auth/login");
-            request.Headers.Add("Authorization", AuthorizationHeader.CreateBasic(login, password));
-
-            var response = await http.SendAsync(request);
+            var request = new JwtRequest { Login = login, Password = password };
+            var response = await http.PostAsJsonAsync("auth/login", request);
             if (!response.IsSuccessStatusCode) return null;
 
-            var result = await response.Content.ReadFromJsonAsync<LoginResponse>();
-            return result?.Id;
+            return await response.Content.ReadFromJsonAsync<JwtResponse>();
         }
         catch (HttpRequestException exception)
         {
@@ -71,10 +68,30 @@ public class AuthClient
         }
     }
 
-    /// <summary>Внутренняя модель ответа логина.</summary>
-    private class LoginResponse
+    /// <summary>Возвращает сведения о пользователе — владельце access-токена.</summary>
+    /// <param name="accessToken">Access-токен, предъявляемый серверу.</param>
+    /// <returns>Модель пользователя либо null, если запрос не удался.</returns>
+    public async Task<UserDto?> GetCurrentUserAsync(string accessToken)
     {
-        /// <summary>UUID пользователя.</summary>
-        public Guid Id { get; set; }
+        try
+        {
+            var request = new HttpRequestMessage(HttpMethod.Get, "user/me");
+            request.Headers.Add("Authorization", $"Bearer {accessToken}");
+
+            var response = await http.SendAsync(request);
+            if (!response.IsSuccessStatusCode) return null;
+
+            return await response.Content.ReadFromJsonAsync<UserDto>();
+        }
+        catch (HttpRequestException exception)
+        {
+            logger.LogWarning(exception, "Не удалось получить сведения о текущем пользователе.");
+            return null;
+        }
+        catch (JsonException exception)
+        {
+            logger.LogWarning(exception, "Не удалось разобрать ответ сервера со сведениями о пользователе.");
+            return null;
+        }
     }
 }
